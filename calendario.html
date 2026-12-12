@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario · PaguroERP</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+.calh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.calh h2{margin:0 10px 0 0;min-width:9em}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line);gap:1px}
+.dw{background:var(--sup2);font-size:13px;color:var(--soft);font-weight:600;padding:6px 8px}
+.day{background:var(--sup);min-height:118px;padding:6px;display:flex;flex-direction:column;gap:3px;position:relative}
+.day.out{background:color-mix(in srgb,var(--sup2) 60%,var(--sup))}
+.day.out .dn{color:var(--soft)}
+.dn{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.day.today .dn b{background:var(--acc);color:#fff;border-radius:999px;padding:0 7px}
+.add{border:0;background:none;color:var(--soft);font-size:18px;line-height:1;width:28px;height:28px;border-radius:6px;cursor:pointer;opacity:.5}
+.day:hover .add,.add:focus-visible{opacity:1;background:var(--sup2)}
+.ev{display:block;width:100%;text-align:left;border:0;font:inherit;font-size:12.5px;line-height:1.35;padding:2px 6px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--sup2);color:var(--ink)}
+.ev.tarea{border-left:3px solid var(--acc)}
+.ev.p-alta{border-left-color:var(--bad)}.ev.p-baja{border-left-color:var(--c0)}
+.ev.hecha{text-decoration:line-through;color:var(--soft)}
+.ev.late{background:var(--badb);color:var(--bad)}
+.ev.reu{background:var(--meetb);color:var(--meet);font-weight:600}
+.more{border:0;background:none;color:var(--acc);font:inherit;font-size:12.5px;text-align:left;cursor:pointer;padding:0 6px}
+.menu{position:absolute;z-index:5;top:34px;right:6px;background:var(--sup);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);display:grid;padding:4px;min-width:170px}
+.menu button{border:0;background:none;font:inherit;font-size:14px;text-align:left;padding:9px 10px;border-radius:6px;cursor:pointer;color:var(--ink)}
+.menu button:hover,.menu button:focus-visible{background:var(--sup2);outline:none}
+.agenda{display:none}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(max-width:700px){.cal{display:none}.agenda{display:grid;gap:10px}.ag{background:var(--sup);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.ag h3{margin:0 0 6px;font-size:15px}.ag .ev{font-size:14px;padding:6px 8px;margin-top:4px;white-space:normal}}
+</style>
+</head>
+<body data-page="calendario.html">
+<main class="band"><div class="wrap">
+ <div class="head">
+  <div><h1>Calendario del equipo</h1><p class="lead">Fechas límite de tareas y subtareas, y reuniones del equipo. Usa el «+» de cada día o los botones para agregar; haz clic en un elemento para editarlo.</p></div>
+  <div class="figs" id="figs"></div>
+ </div>
+ <div class="calh">
+  <h2 id="mes"></h2>
+  <button class="btn" id="ant" aria-label="Mes anterior">‹</button><button class="btn" id="hoy">Hoy</button><button class="btn" id="sig" aria-label="Mes siguiente">›</button>
+  <span style="flex:1"></span>
+  <button class="btn" id="nt">+ Tarea</button><button class="btn" id="ns">+ Subtarea</button><button class="btn pri" id="nr">+ Reunión</button>
+ </div>
+ <div class="cal" id="cal"></div>
+ <div class="agenda" id="agenda"></div>
+ <div class="leg"><span><i style="background:var(--acc)"></i>Tarea (fecha límite)</span><span><i style="background:var(--bad)"></i>Prioridad alta o vencida</span><span><i style="background:var(--meet)"></i>Reunión</span></div>
+</div></main>
+<script src="js/app.js"></script>
+<script>
+{
+const A = APP, $ = (id) => document.getElementById(id);
+const h = new Date(); let ver = new Date(h.getFullYear(), h.getMonth(), 1);
+const nuevaSub = (fecha) => {
+  const p = A.arbol(A.st.tareas);
+  if (!p.length) { A.toast("Primero crea una tarea principal."); return; }
+  A.formTarea({ padre: p[0].id, version: p[0].version, inicio: fecha || A.hoy(), fin: fecha || "" });
+};
+const nuevaTarea = (fecha) => A.formTarea({ inicio: fecha || A.hoy(), fin: fecha || "" });
+const nuevaReu = (fecha) => A.formActa({ fecha: fecha || A.hoy() });
+
+function items(st, dia) {
+  const ts = st.tareas.filter((t) => t.fin === dia).map((t) => ({ k: "t", t }));
+  const rs = st.actas.filter((a) => a.fecha === dia).sort((a, b) => String(a.hora).localeCompare(String(b.hora))).map((a) => ({ k: "r", t: a }));
+  return [...rs, ...ts];
+}
+const chip = ({ k, t }) => k === "r"
+  ? `<button class="ev reu" data-r="${A.esc(t.id)}" title="${A.esc(t.titulo)}">${t.hora ? A.esc(t.hora) + " " : ""}${A.esc(t.titulo)}</button>`
+  : `<button class="ev tarea p-${A.esc(t.prioridad)} ${t.estado === "hecha" ? "hecha" : ""} ${A.vencida(t) ? "late" : ""}" data-t="${A.esc(t.id)}" title="${A.esc(t.titulo)} · ${A.esc(t.responsable)}">${t.padre ? "↳ " : ""}${A.esc(t.titulo)}</button>`;
+
+function render(st) {
+  $("mes").textContent = `${A.MESES[ver.getMonth()]} ${ver.getFullYear()}`;
+  const desde = new Date(ver); desde.setDate(1 - ((ver.getDay() + 6) % 7));
+  const finMes = new Date(ver.getFullYear(), ver.getMonth() + 1, 0);
+  let html = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].map((d) => `<div class="dw">${d}</div>`).join("");
+  let agenda = "";
+  const hoyS = A.hoy();
+  for (let d = new Date(desde), i = 0; i < 42; i++, d.setDate(d.getDate() + 1)) {
+    if (i === 35 && d > finMes) break;
+    const s = A.ymd(d), its = items(st, s), dentro = d.getMonth() === ver.getMonth();
+    html += `<div class="day ${dentro ? "" : "out"} ${s === hoyS ? "today" : ""}" data-dia="${s}"><div class="dn"><b>${d.getDate()}</b><button class="add" data-add="${s}" aria-label="Agregar el ${d.getDate()}">+</button></div>${its.slice(0, 3).map(chip).join("")}${its.length > 3 ? `<button class="more" data-mas="${s}">+${its.length - 3} más</button>` : ""}</div>`;
+    if (dentro && its.length) agenda += `<div class="ag"><h3>${["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][d.getDay()]} ${d.getDate()}</h3>${its.map(chip).join("")}</div>`;
+  }
+  $("cal").innerHTML = html;
+  $("agenda").innerHTML = agenda || `<p class="muted">Nada este mes. Usa los botones de arriba para agregar.</p>`;
+  const m0 = A.ymd(ver), m1 = A.ymd(finMes);
+  const enMes = (x) => x >= m0 && x <= m1;
+  $("figs").innerHTML = [[st.tareas.filter((t) => enMes(t.fin)).length, "vencen este mes"], [st.tareas.filter(A.vencida).length, "vencidas"], [st.actas.filter((a) => enMes(a.fecha)).length, "reuniones del mes"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+}
+
+function menuDia(btn, dia) {
+  document.querySelectorAll(".menu").forEach((m) => m.remove());
+  const m = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu");
+  m.innerHTML = `<button data-m="t">Nueva tarea</button><button data-m="s">Nueva subtarea</button><button data-m="r">Nueva reunión</button>`;
+  btn.closest(".day").append(m); m.querySelector("button").focus();
+  m.addEventListener("click", (e) => { const k = e.target.dataset.m; m.remove(); if (k === "t") nuevaTarea(dia); if (k === "s") nuevaSub(dia); if (k === "r") nuevaReu(dia); });
+}
+function verDia(dia) {
+  const its = items(A.st, dia);
+  const d = document.createElement("dialog");
+  d.innerHTML = `<form method="dialog"><h2>${A.fmt(dia)}</h2><div style="display:grid;gap:6px">${its.map(chip).join("")}</div><div class="acts"><button class="btn">Cerrar</button></div></form>`;
+  document.body.append(d); d.showModal();
+  d.addEventListener("click", (e) => { if (abrirItem(e.target)) d.close(); });
+  d.addEventListener("close", () => d.remove());
+}
+function abrirItem(el) {
+  const t = el.closest("[data-t]"), r = el.closest("[data-r]");
+  if (t) { const x = A.st.tareas.find((y) => y.id === t.dataset.t); if (x) { A.verTarea(x); return true; } }
+  if (r) { const x = A.st.actas.find((y) => y.id === r.dataset.r); if (x) { A.formActa(x); return true; } }
+  return false;
+}
+document.addEventListener("click", (e) => { if (!e.target.closest(".menu,[data-add]")) document.querySelectorAll(".menu").forEach((m) => m.remove()); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".menu").forEach((m) => m.remove()); });
+for (const id of ["cal", "agenda"]) $(id).addEventListener("click", (e) => {
+  const add = e.target.closest("[data-add]"); if (add) { menuDia(add, add.dataset.add); return; }
+  const mas = e.target.closest("[data-mas]"); if (mas) { verDia(mas.dataset.mas); return; }
+  abrirItem(e.target);
+});
+$("ant").onclick = () => { ver = new Date(ver.getFullYear(), ver.getMonth() - 1, 1); render(A.st); };
+$("sig").onclick = () => { ver = new Date(ver.getFullYear(), ver.getMonth() + 1, 1); render(A.st); };
+$("hoy").onclick = () => { ver = new Date(h.getFullYear(), h.getMonth(), 1); render(A.st); };
+$("nt").onclick = () => nuevaTarea();
+$("ns").onclick = () => nuevaSub();
+$("nr").onclick = () => nuevaReu();
+A.alCambiar(render);
+A.conectar(["tareas", "actas"]);
+}
+</script>
+</body>
+</html>

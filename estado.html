@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado actual · PaguroERP</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+/* VOICE work: un tablero de proyecto para el equipo y el gerente
+   IDEA la pared de una oficina de planeación: tablero kanban arriba, planos técnicos debajo
+   PICTURE el kanban completo como primera pantalla; luego diagramas de sistema y de despliegue
+   COLOUR tokens del propio ERP (plano, tinta, acento azul, naranja de serie) + colores de cada espacio
+   TYPE sans del sistema, como la app (ui-sans-serif)
+   LAYOUT título y cifras arriba, 4 columnas de tarjetas; 2 a 720px; 1 en teléfono */
+:root{color-scheme:light dark;
+--bg:light-dark(#f9f9f7,#0d0d0d);--sup:light-dark(#fcfcfb,#1a1a19);--sup2:light-dark(#f2f1ed,#232322);
+--ink:light-dark(#0b0b0b,#f0efec);--ink2:light-dark(#52514e,#c3c2b7);--soft:light-dark(#6f6d68,#9a988f);
+--line:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.12));
+--acc:light-dark(#2a78d6,#3987e5);--s2:light-dark(#d4561f,#e0703f);
+--ok:light-dark(#006300,#0ca30c);--okb:light-dark(#e6f4e6,#10260f);
+--warn:light-dark(#8a5a00,#fab219);--warnb:light-dark(#fdf3dc,#2b2209);
+--bad:light-dark(#b42323,#f07070);--badb:light-dark(#fbe9e9,#2e1414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--ink2);font-size:17px}
+.muted{color:var(--soft);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:20px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.figs div{background:var(--sup);padding:10px 12px}
+.figs b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--soft)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.col{background:var(--sup2);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.col>header{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px;padding:2px 4px}
+.col>header span{font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}
+.card{background:var(--sup);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45}
+.card b{display:block;font-size:15px;margin-bottom:2px}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--sup2);color:var(--ink2);white-space:nowrap}
+.t-ok{background:var(--okb);color:var(--ok)}.t-warn{background:var(--warnb);color:var(--warn)}.t-bad{background:var(--badb);color:var(--bad)}
+.t-acc{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.sec{border-top:1px solid var(--line)}
+.sec>.wrap>header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:18px}
+.scroll{overflow-x:auto}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px;max-width:80ch}
+svg.dg{display:block;width:100%;min-width:860px;height:auto;color:var(--ink);font-family:inherit}
+svg.dg text{font-size:13px;fill:currentColor}
+svg.dg .s{font-size:11.5px;fill:var(--soft)}
+svg.dg .box{fill:var(--sup);stroke:var(--line);stroke-width:1.2}
+svg.dg .zone{fill:var(--sup2);stroke:none}
+svg.dg .lbl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-size:11.5px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td:first-child{font-weight:600}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;margin:6px 0 14px}
+.rule span{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--sup)}
+.jour{min-width:1280px}
+.stages{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.stage{background:var(--sup);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13.5px;line-height:1.45}
+.stage h3{font-size:15px}
+.stage dt{font-size:12.5px;color:var(--soft);margin-top:6px}
+.stage dd{margin:0}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sw div{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sup);font-size:13px}
+.sw i{display:flex;height:54px}.sw i u{flex:1}
+.sw p{margin:0;padding:6px 10px}
+.sw code{font-size:12.5px;color:var(--soft)}
+.lvl{display:grid;gap:6px}
+.lvl div{display:grid;grid-template-columns:3em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.lvl i{display:block;height:24px;border-radius:4px;background:var(--acc);color:#fff;font-style:normal;font-size:12.5px;padding:3px 8px;white-space:nowrap;overflow:hidden}
+footer{font-size:13px;color:var(--soft)}
+@media(max-width:1000px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.top,.sec>.wrap>header,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.board{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--soft);font-weight:500}.stack td:empty{display:none}}
+
+html{scroll-padding-top:110px}
+</style>
+</head>
+<body data-page="estado.html">
+<main>
+<section class="band" id="tablero">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>PaguroERP: dos módulos en uso, Paguro OS a medio camino</h1>
+    <p class="lead">Contabilidad y Auditoría funcionan en producción local (nivel L4: la IA propone, una persona aprueba). El armazón Paguro OS vive en la rama <code>feature/paguro-os-shell</code> sin commit, y la entrega sigue frenada por accesos y claves.</p>
+   </div>
+   <div class="figs">
+    <div><b>2</b><span>módulos reales</span></div>
+    <div><b>5</b><span>espacios</span></div>
+    <div><b>18</b><span>migraciones</span></div>
+    <div><b>216</b><span>pruebas en verde</span></div>
+    <div><b>0</b><span>pipelines CI</span></div>
+   </div>
+  </div>
+  
+  <div class="board" id="board"></div>
+  <p class="muted" style="margin-top:12px">Fuente: copia local del repositorio y <code>docs/ESTADO.md</code>, 9 de diciembre de 2026. El repositorio de GitHub es privado y esta cuenta aún no tiene acceso.</p>
+ </div>
+</section>
+</main>
+<script src="js/app.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id)||document.createElement('div');
+const tag=(t,c='')=>`<span class="tag ${c}">${t}</span>`;
+const B=[
+ {n:'Hecho',c:[
+  ['Contabilidad L4','Lee el Drive 02_2026, interpreta con Claude, valida y contabiliza; 9 reportes con enlace a cada soporte.',[['Contabilidad','t-acc'],['En uso','t-ok']]],
+  ['Auditoría L4','Cruce con el Excel DIAN del contador, normativa vectorizada, hallazgos con norma y chat «Agente contador».',[['Auditoría','t-acc'],['En uso','t-ok']]],
+  ['Manual y documento técnico','PDF de uso con capturas y PDF técnico para quien recibe el proyecto.',[['Docs','']]],
+  ['Pruebas y fronteras','Vitest + PGlite con pgvector; lint que vigila core puro e imports entre módulos.',[['Calidad','']]]]},
+ {n:'En curso',c:[
+  ['Armazón Paguro OS','Cinco espacios, menú por espacio, HQ con bandeja, mapa de agentes y contratos. Rutas movidas a /corp.',[['Armazón','t-acc'],['Sin commit','t-warn']]],
+  ['Revisión de código','Test, typecheck y lint en verde. 29 hallazgos: núcleo contable sano; fallas en RLS, orquestación y re-auditoría.',[['Calidad',''],['9-dic','t-ok']]]]},
+ {n:'Bloqueado o pendiente',c:[
+  ['Corregir 6 hallazgos altos','RLS deja a editores reescribir asientos; archivos colgados en procesando; corrección a factura se asienta como venta; consultas cortadas a 1000 filas; re-auditar pisa decisiones; carrera del robot.',[['Calidad','t-bad'],['Alta','t-bad']]],
+  ['Retención 2027','Las bases de retención solo cubren 2026: desde el 1 de enero la regla deja de correr sin aviso.',[['Auditoría','t-bad'],['Urgente','t-bad']]],
+  ['Acceso al repositorio','El repositorio privado existe, pero falta dar acceso de administrador al gerente.',[['Entrega','t-bad'],['Bloquea','t-bad']]],
+  ['Rotar claves','Pasar la clave de Claude a la organización de la empresa y rotar la de OpenRouter (se compartió por chat).',[['Seguridad','t-bad']]],
+  ['Sesión de Google Cloud','Ajustar el control de sesión para que la lectura del Drive no venza.',[['Operación','t-warn']]],
+  ['Datos del gerente','Banco en negativo (faltan aportes y cobros), 4 PDF con contraseña, 3 documentos por revisar.',[['Datos','t-warn']]],
+  ['Preguntas al contador','Cuenta de aportes 310520, prima de junio, fletes y aduanas, saldos iniciales y plan de cuentas.',[['Contable','t-warn']]]]},
+ {n:'Propuesto',c:[
+  ['Extractos bancarios','Leer los extractos para registrar cobros y conciliar el banco.',[['Contabilidad','t-acc']]],
+  ['Reglas aprendidas','Reglas por tercero a partir de las correcciones.',[['IA','']]],
+  ['Paleta ⌘K y copiloto','Paleta de comandos, panel del agente del espacio y chat con el orquestador.',[['Armazón','t-acc']]],
+  ['Permisos por espacio','Tabla nucleo.membresias y registro de terceros sobre contabilidad.terceros.',[['Datos','']]],
+  ['Nube y móvil','Publicar en Vercel y tarjetas de documentos para celular; requiere CI antes.',[['DevOps','']]]]}];
+$('board').innerHTML=B.map(col=>`<div class="col"><header>${col.n}<span>${col.c.length}</span></header>${col.c.map(([t,d,g])=>`<article class="card"><b>${t}</b>${d}<div class="meta">${g.map(x=>tag(x[0],x[1])).join('')}</div></article>`).join('')}</div>`).join('');
+
+const S=[ // nombre, detalle, y, alto, [ [color, etiqueta], ...], discontinuo
+ ['Supabase','Postgres · Auth · RLS · pgvector',40,90,[['acc','asientos',70],['s2','hallazgos, chat',105]]],
+ ['Google Drive','carpeta 02_2026, solo lectura',150,55,[['acc','soportes',168],['s2','Excel contador',190]]],
+ ['Claude API','Anthropic · Opus, Sonnet, Haiku',225,55,[['acc','lee documento',243],['s2','audita, chat',265]]],
+ ['OpenRouter','opcional, sin créditos',300,45,[['s2','opcional',322]],1],
+ ['datos.gov.co','TRM oficial',360,40,[['acc','tasa del día',380]]],
+ ['DIAN','normograma y API pública',415,40,[['s2','robot semanal',435]]],
+ ['Embeddings locales','e5-small, mismo proceso',470,40,[['s2','vectores',490]],1]];
+$('svc').innerHTML=S.map(([n,d,y,h,a,dash])=>`<rect class="box" x="760" y="${y}" width="225" height="${h}" rx="6" ${dash?'stroke-dasharray="4 4"':''}/><text x="775" y="${y+20}" font-weight="700">${n}</text><text x="775" y="${y+37}" class="s">${d}</text>`+a.map(([c,l,ay])=>`<line x1="${c==='acc'?400:600}" y1="${ay}" x2="756" y2="${ay}" stroke="var(--${c})" stroke-width="1.6" ${dash?'stroke-dasharray="4 4"':''} marker-end="url(#ah)" opacity=".9"/><text x="745" y="${ay-5}" text-anchor="end" class="lbl" fill="var(--${c})">${l}</text>`).join('')).join('');
+
+const EXT=[['Supabase','Datos, usuarios, RLS por rol, vectores','Anon key + service role (servidor)'],['Google Drive','Soportes y Excel del contador','Cuenta de servicio suplantada con gcloud, sin llave'],['Anthropic','Lectura de facturas, auditoría y chat','ANTHROPIC_API_KEY'],['OpenRouter','Alternativa del auditor','OPENROUTER_API_KEY (rotar)'],['datos.gov.co','TRM para documentos en moneda extranjera','Pública'],['DIAN','Robot de normativa','Pública']];
+$('ext').innerHTML=EXT.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const PKG=[['next','16.4.6','App Router, proxy, Cache Components'],['react / react-dom','19.3.0','Interfaz'],['@supabase/ssr · supabase-js','0.12 · 2.119','Sesión y consultas'],['@anthropic-ai/sdk','1.11','Claude'],['@huggingface/transformers','4.3.2','Embeddings locales'],['google-auth-library','11.3','Drive'],['exceljs','4.4.0','Excel del contador y exportes'],['zod','4.6','Esquemas de respuesta de la IA'],['tailwindcss','4.3.3','Estilos'],['vitest · pglite · pgvector','5.1 · 0.5 · 0.0.18','Pruebas con base en memoria'],['playwright-core','1.65','PDF de la documentación'],['Node.js','≥ 24','Motor (engines)']];
+$('pkg').innerHTML=PKG.map(r=>`<tr><td>${r[0]}</td><td style="white-space:nowrap">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const UC=[['Entrar y ver su espacio','Todos','Armazón','Login de Supabase','Menú del espacio, avisos y contadores'],['Sincronizar el Drive','Reloj · editor · n8n','Contabilidad','Cada 15 min, botón o token interno','Hasta 20 documentos por vuelta, nunca dos a la vez'],['Leer y contabilizar un soporte','Robot con Claude','Contabilidad','Archivo nuevo en el Drive','Clase, validación, asiento y detección de duplicados'],['Revisar, corregir, aprobar o rechazar','Editor · admin','Contabilidad','Pestaña Por revisar','Documento aprobado o rechazado con su asiento'],['Consultar reportes','Lector o más','Contabilidad','Menú Reportes','9 reportes con enlace a cada soporte'],['Cargar saldos iniciales','Admin','Configuración','Configuración general','Saldos de apertura en los reportes'],['Gestionar usuarios y roles','Admin','CLI','npm run acceso','Usuario creado o rol cambiado'],['Recibir el Excel del contador','Contador externo · reloj','Auditoría','Archivo CONTADOR_AAAA-MM.xlsx en el Drive','Excel detectado; aviso en todo el ERP desde el día 6'],['Auditar el mes','Editor · automático','Auditoría','Auditar ahora o Excel nuevo','Hallazgos con norma, riesgos y preguntas para el contador'],['Resolver hallazgos','Editor','Auditoría','Pantalla de auditoría','Decisión que se conserva al re-auditar'],['Actualizar normativa','Robot semanal · editor','Auditoría','Normograma DIAN','Normas por revisar; las aprobadas entran a la base vectorial'],['Preguntar al Agente contador','Todos con sesión','Auditoría','Chat flotante','Respuesta con herramientas de solo lectura, 40 preguntas por hora'],['Ver agentes y contratos','Admin','HQ','Paguro HQ','Mapa de agentes, integración y eventos entre sistemas']];
+$('uc').innerHTML=UC.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+const J=[['Sube soportes','Guarda PDF e imágenes en la carpeta del mes.','Google Drive','Nada lo confirma desde el ERP','Acuse de recibido en la bandeja',3],
+ ['Lectura automática','El reloj lee, clasifica y contabiliza.','Reloj 15 min · Claude','PDF con contraseña, sin créditos','Pedir la clave al subir el PDF',4],
+ ['Revisa pendientes','Corrige, aprueba o rechaza.','Documentos · Por revisar','Documentos sin fecha o sin valor','Sugerencias por tercero',3],
+ ['Lee reportes','Balance, IVA, gastos con enlace al soporte.','Reportes','Banco en negativo sin cobros','Leer extractos bancarios',5],
+ ['Espera al contador','Aviso desde el día 6 si no llegó el Excel.','Aviso en todo el ERP','Depende de un tercero','Recordatorio automático al contador',2],
+ ['Auditoría','Reglas + IA cruzan libros, Excel y norma.','Auditoría','Hallazgos técnicos','Resumen en lenguaje del gerente',4],
+ ['Pregunta al agente','Impuestos del periodo, estado, normas.','Chat flotante','6 a 14 s por respuesta','Respuestas guardadas por mes',5],
+ ['Cierra con el contador','Lleva preguntas y resuelve hallazgos.','Hallazgos · reunión','Cuentas aún sin confirmar','Exportar preguntas a un documento',3]];
+$('stages').innerHTML=J.map(([t,a,p,d,o],i)=>`<div class="stage"><h3>${i+1}. ${t}</h3>${a}<dl><dt>Punto de contacto</dt><dd>${p}</dd><dt>Dolor</dt><dd>${d}</dd><dt>Oportunidad</dt><dd>${o}</dd></dl></div>`).join('');
+{const w=1280/8,y=v=>110-(v-1)*22,pts=J.map((s,i)=>[w*i+w/2-5,y(s[5])]);
+ let g=`<line x1="0" y1="${y(3)}" x2="1280" y2="${y(3)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="4" y="${y(5)+4}" class="s" style="font-size:12px;fill:var(--soft)">satisfecho</text><text x="4" y="${y(1)}" style="font-size:12px;fill:var(--soft)">frustrado</text>`;
+ g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
+ g+=pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${J[i][5]<=2?'var(--s2)':'var(--acc)'}" stroke="var(--bg)" stroke-width="3"/>`).join('');
+ $('curve').innerHTML=g;}
+
+const T=[['plano','#f9f9f7','#0d0d0d'],['superficie','#fcfcfb','#1a1a19'],['tinta','#0b0b0b','#f0efec'],['tinta-2','#52514e','#c3c2b7'],['acento','#2a78d6','#3987e5'],['serie-2 (gastos)','#eb6834','#d95926'],['bien','#006300','#0ca30c'],['aviso','#8a5a00','#fab219'],['crítico','#b42323','#f07070']];
+$('tok').innerHTML=T.map(([n,l,d])=>`<div><i><u style="background:${l}"></u><u style="background:${d}"></u></i><p><b>--${n}</b><br><code>${l} · ${d}</code></p></div>`).join('');
+const E=[['HQ','Paguro HQ','#8a8780'],['CORP','Corporación','#b08a45'],['PGR','Pagureo','#3f9e8c'],['PGA','Pagurai','#7a6cf0'],['EPP','Ermitaño Pep','#d0674b']];
+$('esp').innerHTML=E.map(([c,n,h])=>`<div><i><u style="background:${h}"></u></i><p><b>${c}</b> ${n}<br><code>${h}</code></p></div>`).join('');
+const L=[['L0','Documentado'],['L1','Prototipo'],['L2','Lectura'],['L3','Escritura'],['L4','Agente asistido · Contabilidad y Auditoría'],['L5','Agente autónomo']];
+$('lvl').innerHTML=L.map(([k,n],i)=>`<div><b>${k}</b><i style="width:${30+i*14}%;opacity:${.35+i*.13}">${n}</i></div>`).join('');
+
+const D=[['README.md','Todos','Resumen, inicio rápido, tecnologías y mapa del código','Al día'],['docs/INSTALACION.md','Quien instala','Clonar, variables, Supabase, Drive, Claude, auditor, pruebas, publicar','Al día'],['docs/ARQUITECTURA.md','Quien desarrolla','Reglas modulares y cómo agregar un módulo','Cambios sin commit'],['docs/ESTADO.md','Equipo','Hecho, decisiones contables y pendientes','Cambios sin commit'],['docs/PAGURO-OS.md','Quien desarrolla','Espacios, catálogo de planeados y próximos pasos','Sin versionar'],['Manual de uso (PDF)','Usuarios','Uso diario con capturas','Rutas viejas: capturas en /contabilidad'],['Documento técnico (PDF)','Dueño','Qué se construyó, servicios y cómo funciona la IA','Previo a Paguro OS'],['docs/entrega-auditoria/','Gerente','Informe de entrega del módulo de Auditoría','Al día'],['docs/paguro-erp-panorama.html','Equipo','Panorama visual del ERP','Sin versionar'],['AGENTS.md · CLAUDE.md','Agentes de código','Reglas del proyecto para asistentes','Al día']];
+const st=s=>s==='Al día'?tag(s,'t-ok'):tag(s,'t-warn');
+$('doc').innerHTML=D.map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td><td>${st(r[3])}</td></tr>`).join('');
+
+const lane=(y,h,t)=>`<rect class="zone" x="10" y="${y}" width="980" height="${h}" rx="10"/><text x="24" y="${y+22}" font-weight="700">${t}</text>`;
+const bx=(x,y,w,t,s,c)=>`<rect class="box" x="${x}" y="${y}" width="${w}" height="54" rx="6" ${c?`style="stroke:${c};stroke-width:1.8"`:''}/><text x="${x+10}" y="${y+22}">${t}</text><text x="${x+10}" y="${y+41}" class="s">${s}</text>`;
+const ar=(x1,y1,x2,y2,l,c='currentColor',dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.5" ${dash?'stroke-dasharray="4 4"':''} marker-end="url(#ah2)"/>${l?`<text x="${(x1+x2)/2+6}" y="${(y1+y2)/2-6}" class="lbl">${l}</text>`:''}`;
+$('dv').innerHTML=lane(10,120,'Desarrollo')+lane(145,100,'GitHub (privado)')+lane(260,160,'PC de producción · Windows')
+ +bx(30,50,170,'git switch -c rama','una rama por cambio')+bx(230,50,180,'Código + migración','<fecha>_<modulo>_<tema>.sql')+bx(440,50,200,'npm test · typecheck · lint','a mano, deben quedar verdes')+bx(670,50,300,'Supabase de desarrollo','db push --remote · carpeta de prueba','var(--acc)')
+ +ar(200,77,228,77)+ar(410,77,438,77)+ar(640,77,668,77,'')
+ +bx(440,175,200,'git push','origin rama')+bx(670,175,140,'Pull Request','sin CI ni revisor','var(--bad)')+bx(830,175,140,'main','rama estable')
+ +ar(540,104,540,173)+ar(640,202,668,202)+ar(810,202,828,202,'merge')
+ +bx(30,300,170,'git pull · npm ci','tras unir a main')+bx(230,300,200,'Migraciones','respaldo → dry-run → push','var(--s2)')+bx(460,300,150,'npm run build','compila producción')+bx(640,300,170,'iniciar-paguro.bat','npm start · :3000')+bx(830,300,140,'Relojes','Drive · auditor · normas')
+ +bx(230,365,200,'Supabase de producción','respaldo JSON en respaldos/','var(--s2)')
+ +ar(900,229,115,298,'')+ar(200,327,228,327)+ar(430,327,458,327)+ar(610,327,638,327)+ar(810,327,828,327)+ar(330,354,330,363);
+$('dv').insertAdjacentHTML('beforeend',`<text x="520" y="262" class="lbl" text-anchor="middle">pull manual en el PC</text>`);
+
+const R=[['Sin CI: un PR puede entrar a main sin pruebas','GitHub Actions con npm ci, test, typecheck, lint y build'],['Un solo PC: si se apaga, se detienen los relojes','Servicio de Windows o despliegue en Vercel con cron'],['Claves en .env.local de una persona','Gestor de secretos de la empresa y rotación periódica'],['Repositorio sin acceso del dueño','Transferir a una organización de GitHub de Paguro Corp'],['Trabajo de Paguro OS sin commit ni push','Commit en la rama y PR en cuanto haya acceso']];
+$('risk').innerHTML=R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+const EN=[['Desarrollo','Proyecto Supabase separado','Carpeta de prueba','SYNC_AUTOMATICA y AUDITORIA_AUTOMATICA en off'],['Producción','paguro-contabilidad','02_2026','Encendidos: Drive 15 min, normativa semanal']];
+$('env').innerHTML=EN.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>

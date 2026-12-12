@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actas · PaguroERP</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+.list{display:grid;gap:14px}
+.acta{background:var(--sup);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:18px;align-items:start}
+.cuando{font-variant-numeric:tabular-nums}
+.cuando b{display:block;font-size:28px;line-height:1}
+.cuando span{font-size:13px;color:var(--soft)}
+.acta h2{font-size:20px;margin:0 0 6px}
+.people{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.texto{white-space:pre-wrap;font-size:15px;max-width:80ch;margin:0}
+.rec{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;font-weight:600}
+.grp{font-size:14px;color:var(--soft);font-weight:600;margin:22px 0 8px}
+.empty{padding:40px 16px;text-align:center;color:var(--soft)}
+@media(max-width:600px){.acta{grid-template-columns:minmax(0,1fr)}.cuando{display:flex;gap:10px;align-items:baseline}.cuando b{font-size:20px}}
+</style>
+</head>
+<body data-page="actas.html">
+<main class="band"><div class="wrap">
+ <div class="head">
+  <div><h1>Actas de reunión</h1><p class="lead">Cada reunión del equipo con su título, asistentes, descripción y acuerdos, y el enlace a la grabación. Las reuniones también aparecen en el calendario.</p></div>
+  <div class="figs" id="figs"></div>
+ </div>
+ <div class="bar-tools">
+  <input id="q" type="search" placeholder="Buscar en títulos, asistentes y acuerdos" aria-label="Buscar">
+  <span class="grow"></span>
+  <button class="btn pri" id="nueva">Nueva reunión</button>
+ </div>
+ <div id="lista"></div>
+</div></main>
+<script src="js/app.js"></script>
+<script>
+{
+const A = APP, $ = (id) => document.getElementById(id);
+const tarjeta = (a) => {
+  const f = A.esFecha(a.fecha) ? A.fecha(a.fecha) : null, url = A.urlSegura(a.grabacion);
+  const futura = a.fecha >= A.hoy();
+  const estado = futura ? '<span class="tag t-meet">Programada</span>' : !a.descripcion ? '<span class="tag t-warn">Falta el acta</span>' : '<span class="tag t-ok">Con acta</span>';
+  return `<article class="acta"><div class="cuando">${f ? `<b>${f.getDate()}</b><span>${A.MESES[f.getMonth()]} ${f.getFullYear()}${a.hora ? " · " + A.esc(a.hora) : ""}</span>` : "<span>Sin fecha</span>"}</div>
+  <div><h2>${A.esc(a.titulo)}</h2>${estado}
+   <div class="people">${(a.asistentes || []).map((p) => `<span class="tag">${A.esc(p)}</span>`).join("") || '<span class="muted">Sin asistentes registrados</span>'}</div>
+   ${a.descripcion ? `<p class="texto">${A.esc(a.descripcion)}</p>` : ""}
+   ${url ? `<a class="rec" href="${A.esc(url)}" target="_blank" rel="noopener">▶ Ver grabación</a>` : a.grabacion ? '<p class="muted">Enlace de grabación no válido (debe empezar por https://).</p>' : ""}
+  </div>
+  <button class="btn sm" data-edit="${A.esc(a.id)}">Editar</button></article>`;
+};
+function render(st) {
+  const q = $("q").value.trim().toLowerCase();
+  const as = st.actas.filter((a) => !q || `${a.titulo} ${(a.asistentes || []).join(" ")} ${a.descripcion}`.toLowerCase().includes(q));
+  const h = A.hoy();
+  const prox = as.filter((a) => a.fecha >= h).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+  const pas = as.filter((a) => !(a.fecha >= h)).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
+  $("figs").innerHTML = [[st.actas.length, "reuniones"], [st.actas.filter((a) => a.fecha >= h).length, "programadas"], [st.actas.filter((a) => a.fecha < h && !a.descripcion).length, "sin acta"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  if (!st.actas.length) { $("lista").innerHTML = `<div class="empty">${st.listo.actas || st.sinDb ? "Aún no hay reuniones. Registra la primera con «Nueva reunión»." : "Cargando…"}</div>`; return; }
+  $("lista").innerHTML = (prox.length ? `<div class="grp">Próximas</div><div class="list">${prox.map(tarjeta).join("")}</div>` : "") + (pas.length ? `<div class="grp">Realizadas</div><div class="list">${pas.map(tarjeta).join("")}</div>` : "") || '<p class="muted">Ninguna reunión coincide con la búsqueda.</p>';
+}
+$("lista").addEventListener("click", (e) => { const b = e.target.closest("[data-edit]"); if (!b) return; const a = A.st.actas.find((x) => x.id === b.dataset.edit); if (a) A.formActa(a); });
+$("q").addEventListener("input", () => render(A.st));
+$("nueva").addEventListener("click", () => A.formActa({}));
+A.alCambiar(render);
+A.conectar(["actas"]);
+}
+</script>
+</body>
+</html>

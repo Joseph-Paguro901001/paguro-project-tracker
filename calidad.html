@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calidad · PaguroERP</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+.sev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 6px}
+.sev div{border-radius:10px;padding:12px 14px}
+.sev b{display:block;font-size:30px;line-height:1.1}
+.sev span{font-size:14px}
+.filt{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+td code{font-size:12.5px;color:var(--soft)}
+</style>
+</head>
+<body data-page="calidad.html">
+<main class="band"><div class="wrap">
+ <div class="head">
+  <div><h1>Calidad: las pruebas pasan, pero hay 7 fallas graves que corregir antes de V1.1</h1><p class="lead">Revisión de código del 9 de diciembre de 2026 sobre los módulos de Contabilidad y Auditoría. El núcleo contable está bien; los problemas están en permisos, orquestación y re-auditoría. Todo lo de severidad alta entra en V1.0.1.</p></div>
+  <div class="figs"><div><b>216</b><span>pruebas en verde</span></div><div><b>OK</b><span>typecheck y lint</span></div><div><b>29</b><span>hallazgos</span></div></div>
+ </div>
+ <div class="sev"><div style="background:var(--badb);color:var(--bad)"><b id="na"></b><span>severidad alta</span></div><div style="background:var(--warnb);color:var(--warn)"><b id="nm"></b><span>severidad media</span></div><div style="background:var(--sup2);color:var(--ink2)"><b id="nb"></b><span>severidad baja</span></div></div>
+ <div class="filt" role="group" aria-label="Filtrar por severidad"><button class="btn sm" data-f="" aria-pressed="true">Todas</button><button class="btn sm" data-f="Alta" aria-pressed="false">Alta</button><button class="btn sm" data-f="Media" aria-pressed="false">Media</button><button class="btn sm" data-f="Baja" aria-pressed="false">Baja</button></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Severidad</th><th>Módulo</th><th>Hallazgo</th><th>Dónde</th><th>Se corrige en</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <p class="muted" style="margin-top:12px">Faltan pruebas para casi todo lo anterior: servicios de procesamiento y revisión, permisos de la base de datos, paginación, conservación de decisiones al re-auditar y el límite del chat.</p>
+</div></main>
+<script src="js/app.js"></script>
+<script>
+{
+const H = [
+ ["Alta","Contabilidad","Los editores pueden reescribir asientos, aprobar sin asiento y borrar revisiones directamente; el usuario que aprueba viene del cliente.","migraciones de seguridad y reportes","V1.0.1"],
+ ["Alta","Contabilidad","Archivos que quedan en «procesando» nunca se recuperan: el inventario les renueva la fecha en cada vuelta.","services/inventario.ts","V1.0.1"],
+ ["Alta","Contabilidad","Un movimiento corregido a «factura» que conserva tipo «pago» se contabiliza como venta.","services/revision.ts · core/asientos.ts","V1.0.1"],
+ ["Alta","Auditoría","Ninguna consulta pagina: se corta en 1000 filas (Excel acumulado, IVA del chat, robot de normativa).","services/auditar.ts · chat.ts · robot.ts","V1.0.1"],
+ ["Alta","Auditoría","Re-auditar toma la decisión más vieja de cada hallazgo e ignora los reabiertos.","services/auditar.ts","V1.0.1"],
+ ["Alta","Auditoría","Carrera en el candado del robot de normativa: dos robots a la vez y doble gasto de IA.","services/normativa.ts","V1.0.1"],
+ ["Alta","Auditoría","Bases de retención solo para 2026: desde enero la regla deja de correr sin aviso.","migración de parámetros de retención","V1.0.1"],
+ ["Media","Contabilidad","Un movimiento sin referencia no se puede aprobar nunca.","esquema · services/procesar.ts","V1.0.1"],
+ ["Media","Contabilidad","Si un archivo cambia en el Drive se pisan correcciones humanas y se desaprueban documentos.","services/procesar.ts","V1.1"],
+ ["Media","Contabilidad","Factura, ítems y asiento se guardan sin transacción: quedan facturas huérfanas.","services/procesar.ts","V1.0.1"],
+ ["Media","Contabilidad","La aprobación automática depende de lo que el modelo declara; un PDF manipulado puede influirla.","ai/ · services/contexto.ts","V1.1"],
+ ["Media","Contabilidad","Condiciones de carrera entre el endpoint de n8n, la terminal y el inventario.","services/lote.ts","V1.0.1"],
+ ["Media","Contabilidad","El filtro por rango de fechas de Documentos nunca se aplica (expresión regular sin barras).","api/consultas.ts","V1.0.1"],
+ ["Media","Auditoría","Costo del chat sin tope: historial enviado por el cliente, límite en memoria, sin tope diario.","api/chat.ts","V1.2"],
+ ["Media","Auditoría","Datos del Excel entran sin delimitar al prompt y la IA puede bajar la severidad de un hallazgo.","services/analisis.ts","V1.2"],
+ ["Media","Auditoría","Sin folio, el Excel se deduplica de más y borra documentos sin aviso.","core/reporte-dian.ts","V1.1"],
+ ["Media","Auditoría","Huellas por mes: un hallazgo resuelto hereda «resuelto» aunque el monto cambie.","core/hallazgos.ts","V1.2"],
+ ["Media","Auditoría","Confirmar un Excel no lo deja como el vigente del mes.","api/acciones.ts","V1.1"],
+ ["Media","Auditoría","El robot acumula un backlog que no termina y duplica normas entre fuentes.","services/robot.ts","V1.2"],
+ ["Baja","Contabilidad","«Hoy» se calcula en UTC: después de las 19:00 ya es mañana.","api/documentos.ts · ui/reportes.tsx","V1.0.1"],
+ ["Baja","Contabilidad","Asignación de banco por coincidencia parcial de texto.","core/movimientos.ts","V1.4a"],
+ ["Baja","Contabilidad","Un archivo en error no se reencola cuando cambia en el Drive.","services/inventario.ts","V1.1"],
+ ["Baja","Contabilidad","En moneda extranjera el desglose redondeado puede superar el total por un centavo.","services/procesar.ts","V1.1"],
+ ["Baja","Contabilidad","Una pantalla importa servicios saltándose la capa api.","ui/drive.tsx","V1.0.1"],
+ ["Baja","Auditoría","Aprobar una norma descartada no la vuelve buscable.","api/normativa.ts","V1.2"],
+ ["Baja","Auditoría","Fechas imposibles del Excel se corren sin error.","core/reporte-dian.ts","V1.1"],
+ ["Baja","Auditoría","Reabrir un hallazgo borra su nota; un id inexistente responde ok.","api/acciones.ts","V1.1"],
+ ["Baja","Auditoría","El historial del chat puede empezar con un turno del asistente.","services/chat.ts","V1.2"],
+ ["Baja","General","Trabajo de Paguro OS sin commit y sin CI en GitHub.","rama feature/paguro-os-shell","V1.0.1"]];
+const $ = (id) => document.getElementById(id);
+const cls = { Alta: "t-bad", Media: "t-warn", Baja: "" };
+$("na").textContent = H.filter((h) => h[0] === "Alta").length;
+$("nm").textContent = H.filter((h) => h[0] === "Media").length;
+$("nb").textContent = H.filter((h) => h[0] === "Baja").length;
+const render = (f) => { $("tb").innerHTML = H.filter((h) => !f || h[0] === f).map((h) => `<tr><td><span class="tag ${cls[h[0]]}">${h[0]}</span></td><td>${h[1]}</td><td>${h[2]}</td><td><code>${h[3]}</code></td><td class="nowrap">${h[4]}</td></tr>`).join(""); };
+document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { document.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(b.dataset.f); }));
+render("");
+}
+</script>
+</body>
+</html>

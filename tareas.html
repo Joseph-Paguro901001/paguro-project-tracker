@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tareas · PaguroERP</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+.tt td{vertical-align:middle}
+.tt td:first-child{min-width:240px}
+.tt .sub td:first-child{padding-left:34px}
+.tt .sub{background:color-mix(in srgb,var(--sup2) 45%,transparent)}
+.tt .tit{display:flex;gap:8px;align-items:center;font-weight:600}
+.tt .sub .tit{font-weight:500}
+.tt .tog{border:0;background:none;color:var(--soft);cursor:pointer;width:26px;height:26px;border-radius:6px;font-size:13px;flex:none}
+.tt .tog:hover{background:var(--sup2)}
+.tt .desc{font-size:13px;color:var(--soft);font-weight:400;display:block;max-width:52ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt select{min-height:34px;padding:4px 8px;font-size:14px;width:auto}
+.prog{display:flex;align-items:center;gap:8px;min-width:110px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--sup2);overflow:hidden}
+.prog i u{display:block;height:100%;background:var(--ok)}
+.prog span{font-size:13px;font-variant-numeric:tabular-nums;color:var(--soft);width:3em;text-align:right}
+.pres{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sup);font-size:14px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.evn{display:block;font-size:12px;color:var(--soft)}
+.empty{padding:40px 16px;text-align:center;color:var(--soft)}
+</style>
+</head>
+<body data-page="tareas.html">
+<main class="band"><div class="wrap">
+ <div class="head">
+  <div><h1>Tareas del proyecto</h1><p class="lead">V1 se entrega en febrero de 2027: cada entrega es una tarea principal y sus partes son subtareas. Haz clic en una tarea para leer su guía (por qué, cómo y fundamentos), sus evidencias y su valor; «Editar» la modifica y «Claude» te ayuda a realizarla.</p></div>
+  <div class="figs" id="figs"></div>
+ </div>
+ <p class="pres" id="pres"></p>
+ <div class="bar-tools">
+  <input id="q" type="search" placeholder="Buscar tarea o responsable" aria-label="Buscar">
+  <select id="fv" aria-label="Versión"><option value="">Todas las versiones</option></select>
+  <select id="fr" aria-label="Responsable"><option value="">Todos los responsables</option></select>
+  <select id="fe" aria-label="Estado"><option value="">Todos los estados</option></select>
+  <select id="fp" aria-label="Prioridad"><option value="">Todas las prioridades</option></select>
+  <span class="grow"></span>
+  <button class="btn pri" id="nueva">Nueva tarea</button>
+ </div>
+ <div class="scroll"><table class="tt stack"><thead><tr><th>Tarea</th><th>Responsable</th><th>Versión</th><th>Inicio</th><th>Fecha límite</th><th>Prioridad</th><th>Estado</th><th>Valor</th><th>Avance</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="empty" id="vacio" hidden>Aún no hay tareas. Crea la primera con «Nueva tarea».</div>
+</div></main>
+<script src="js/app.js"></script>
+<script>
+{
+const A = APP, $ = (id) => document.getElementById(id);
+const cerradas = new Set(JSON.parse((() => { try { return localStorage.getItem("tt-cerradas") || "[]"; } catch { return "[]"; } })()));
+const guardarCerradas = () => { try { localStorage.setItem("tt-cerradas", JSON.stringify([...cerradas])); } catch {} };
+$("fe").insertAdjacentHTML("beforeend", Object.entries(A.ESTADOS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(""));
+$("fp").insertAdjacentHTML("beforeend", Object.entries(A.PRIOS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(""));
+$("fv").insertAdjacentHTML("beforeend", A.VERSIONES.map((v) => `<option>${v}</option>`).join(""));
+
+function fila(t, esSub, p) {
+  const n = t.subs?.length || 0;
+  const tog = !esSub && n ? `<button class="tog" data-tog="${A.esc(t.id)}" aria-label="Mostrar u ocultar subtareas">${cerradas.has(t.id) ? "▸" : "▾"}</button>` : esSub ? "" : '<span style="width:26px;flex:none"></span>';
+  const est = `<select data-est="${A.esc(t.id)}" aria-label="Estado">${Object.entries(A.ESTADOS).map(([k, [nm]]) => `<option value="${k}" ${k === t.estado ? "selected" : ""}>${nm}</option>`).join("")}</select>`;
+  const av = A.avance(t);
+  return `<tr class="${esSub ? "sub" : ""}" data-id="${A.esc(t.id)}"><td><div class="tit">${tog}<span>${A.esc(t.titulo)}${t.descripcion ? `<span class="desc">${A.esc(t.descripcion)}</span>` : ""}</span></div></td>
+  <td>${A.esc(t.responsable) || '<span class="muted">Sin asignar</span>'}</td><td class="nowrap">${A.esc(t.version)}</td>
+  <td class="nowrap">${A.fmt(t.inicio)}</td><td class="nowrap ${A.vencida(t) ? "late" : ""}">${A.fmt(t.fin)}${A.vencida(t) ? " · vencida" : ""}</td>
+  <td>${A.chipPrio(t.prioridad)}</td><td>${est}</td>
+  <td class="nowrap num">${A.valor(t) ? A.cop(A.valor(t)) : '<span class="muted">—</span>'}${(t.evidencias || []).length ? `<span class="evn" title="Evidencias">📎 ${t.evidencias.length}</span>` : ""}</td>
+  <td>${!esSub && n ? `<div class="prog"><i><u style="width:${av}%"></u></i><span>${av}%</span></div>` : ""}</td>
+  <td class="nowrap"><button class="btn sm" data-edit="${A.esc(t.id)}">Editar</button> <button class="btn sm claude" data-claude="${A.esc(t.id)}">Claude</button></td></tr>`;
+}
+
+function render(st) {
+  const ts = st.tareas;
+  const resp = [...new Set(ts.map((t) => t.responsable).filter(Boolean))].sort();
+  const fr = $("fr"), val = fr.value;
+  fr.innerHTML = '<option value="">Todos los responsables</option>' + resp.map((r) => `<option ${r === val ? "selected" : ""}>${A.esc(r)}</option>`).join("");
+  const venc = ts.filter(A.vencida).length;
+  const hojas = ts.filter((t) => !ts.some((x) => x.padre === t.id));
+  const asig = hojas.reduce((a, t) => a + (Number(t.presupuesto) || 0), 0), pagable = hojas.filter((t) => t.estado === "hecha").reduce((a, t) => a + (Number(t.presupuesto) || 0), 0);
+  $("pres").innerHTML = `<b>Presupuesto del programador:</b> ${A.cop(A.PRESUPUESTO_TOTAL)} · asignado ${A.cop(asig)}${asig !== A.PRESUPUESTO_TOTAL ? ` <span class="late">(${asig > A.PRESUPUESTO_TOTAL ? "excede" : "faltan"} ${A.cop(Math.abs(A.PRESUPUESTO_TOTAL - asig))})</span>` : ""} · <b>a pagar por tareas hechas:</b> ${A.cop(pagable)} · por ejecutar ${A.cop(asig - pagable)}`;
+  $("figs").innerHTML = [[ts.length, "tareas y subtareas"], [ts.filter((t) => t.estado === "en_curso").length, "en curso"], [venc, "vencidas"], [ts.filter((t) => t.estado === "hecha").length, "hechas"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  const q = $("q").value.trim().toLowerCase(), fv = $("fv").value, fe = $("fe").value, fp = $("fp").value, frr = fr.value;
+  const pasa = (t) => (!q || `${t.titulo} ${t.descripcion} ${t.responsable}`.toLowerCase().includes(q)) && (!fv || t.version === fv) && (!fe || t.estado === fe) && (!fp || t.prioridad === fp) && (!frr || t.responsable === frr);
+  const filtrando = q || fv || fe || fp || frr;
+  let html = "";
+  for (const p of A.arbol(ts)) {
+    const subs = p.subs.filter(pasa);
+    if (!pasa(p) && !subs.length) continue;
+    html += fila(p, false);
+    if (!cerradas.has(p.id) || filtrando) html += subs.map((s) => fila(s, true, p)).join("");
+  }
+  $("tb").innerHTML = html;
+  $("vacio").hidden = !!ts.length || !st.listo.tareas;
+  if (!html && ts.length) $("tb").innerHTML = '<tr><td colspan="10" class="muted">Ninguna tarea coincide con los filtros.</td></tr>';
+}
+
+$("tb").addEventListener("click", (e) => {
+  const tg = e.target.closest("[data-tog]");
+  if (tg) { const id = tg.dataset.tog; cerradas.has(id) ? cerradas.delete(id) : cerradas.add(id); guardarCerradas(); render(A.st); return; }
+  if (e.target.closest("select")) return;
+  const cb = e.target.closest("[data-claude]");
+  if (cb) { const t = A.st.tareas.find((x) => x.id === cb.dataset.claude); if (t) A.conClaude(t); return; }
+  const r = e.target.closest("tr[data-id]");
+  if (r) { const t = A.st.tareas.find((x) => x.id === r.dataset.id); if (t) (e.target.closest("[data-edit]") ? A.formTarea(t) : A.verTarea(t)); }
+});
+$("tb").addEventListener("change", (e) => {
+  const s = e.target.closest("[data-est]"); if (!s) return;
+  const t = A.st.tareas.find((x) => x.id === s.dataset.est); if (t && t.estado !== s.value) A.cambiarEstado(t, s.value);
+});
+["q", "fv", "fr", "fe", "fp"].forEach((id) => $(id).addEventListener("input", () => render(A.st)));
+$("nueva").addEventListener("click", () => A.formTarea({ inicio: A.hoy() }));
+A.alCambiar(render);
+A.conectar(["tareas"]);
+}
+</script>
+</body>
+</html>

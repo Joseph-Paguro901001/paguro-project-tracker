@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja de ruta · PaguroERP</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+/* VOICE work: plan de proyecto para el gerente y el equipo
+   IDEA el cronograma de una oficina de planeación: barras por versión sobre un año, con los vencimientos DIAN marcados
+   PICTURE Gantt de dic-2026 a dic-2027 con hitos tributarios como líneas verticales
+   COLOUR tokens del ERP: plano, tinta, acento azul; un color por familia de versiones
+   TYPE sans del sistema, como la app
+   LAYOUT conclusión y cifras arriba, Gantt a todo el ancho; decisiones; fichas por versión en dos columnas; gestión al final */
+:root{color-scheme:light dark;
+--bg:light-dark(#f9f9f7,#0d0d0d);--sup:light-dark(#fcfcfb,#1a1a19);--sup2:light-dark(#f2f1ed,#232322);
+--ink:light-dark(#0b0b0b,#f0efec);--ink2:light-dark(#52514e,#c3c2b7);--soft:light-dark(#6f6d68,#9a988f);
+--line:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.12));
+--acc:light-dark(#2a78d6,#3987e5);--s2:light-dark(#d4561f,#e0703f);
+--c0:light-dark(#8a8780,#9a988f);--c1:light-dark(#2a78d6,#3987e5);--c2:light-dark(#b08a45,#c9a35e);--c3:light-dark(#3f9e8c,#4fb8a4);--c4:light-dark(#7a6cf0,#9488f5);
+--ok:light-dark(#006300,#0ca30c);--okb:light-dark(#e6f4e6,#10260f);
+--warn:light-dark(#8a5a00,#fab219);--warnb:light-dark(#fdf3dc,#2b2209);
+--bad:light-dark(#b42323,#f07070);--badb:light-dark(#fbe9e9,#2e1414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+h3{font-size:17px;margin:14px 0 4px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--acc)}
+.lead{color:var(--ink2);font-size:17px}
+.muted{color:var(--soft);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:20px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.figs div{background:var(--sup);padding:10px 12px}
+.figs b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.figs span{font-size:13px;color:var(--soft)}
+.scroll{overflow-x:auto}
+.gantt{min-width:900px;margin-top:22px;position:relative}
+.g-head,.g-row{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:center}
+.g-head .months{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));font-size:12.5px;color:var(--soft);border-bottom:1px solid var(--line)}
+.g-head .months span{padding:4px 6px;border-left:1px solid var(--line)}
+.g-row{border-bottom:1px solid var(--line);min-height:46px}
+.g-row .nm{font-size:14px;padding:6px 10px 6px 0;line-height:1.3}
+.g-row .nm b{display:block;font-size:14.5px}
+.g-row .nm span{color:var(--soft);font-size:12.5px}
+.track{position:relative;height:46px}
+.bar{position:absolute;top:11px;height:24px;border-radius:5px;color:#fff;font-size:12.5px;font-weight:600;padding:3px 8px;white-space:nowrap;overflow:hidden;text-decoration:none}
+.bar:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ms{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--s2);pointer-events:none}
+.ms span{position:absolute;bottom:100%;transform:translateX(-50%);font-size:12px;color:var(--s2);white-space:nowrap;background:var(--bg);padding:0 3px;font-weight:600}
+.today{border-left:2px solid var(--ink)}.today span{color:var(--ink)}
+.g-legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--soft);margin-top:10px}
+.g-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.sec{border-top:1px solid var(--line)}
+.sec>.wrap>header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:18px}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.dec article{background:var(--sup);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14.5px}
+.dec b{display:block;font-size:15.5px;margin-bottom:4px}
+.dec .rec{display:block;margin-top:8px;font-size:13.5px;color:var(--ok)}
+.vers{display:grid;gap:18px}
+.ver{background:var(--sup);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:18px 20px}
+.ver>header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between}
+.ver h2{font-size:24px}
+.ver .when{font-size:14px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ver .obj{font-size:16.5px;color:var(--ink2);margin:4px 0 6px}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px}
+.ver ul{margin:0;padding-left:18px;font-size:14.5px}
+.ver li{margin:3px 0}
+.ep{display:grid;gap:8px;margin-top:4px}
+.ep div{font-size:14.5px;line-height:1.45;padding:8px 10px;background:var(--sup2);border-radius:6px}
+.ep b{display:block}
+.tag{font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--sup2);color:var(--ink2);white-space:nowrap}
+.t-ok{background:var(--okb);color:var(--ok)}.t-warn{background:var(--warnb);color:var(--warn)}.t-bad{background:var(--badb);color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td:first-child{font-weight:600}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+footer{font-size:13px;color:var(--soft)}
+@media(max-width:820px){.top,.sec>.wrap>header,.grid2,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--soft);font-weight:500}.stack td:empty{display:none}.ver{padding:14px}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:filter .15s}.bar:hover{filter:brightness(1.12)}}
+
+html{scroll-padding-top:110px}
+.nowrap{white-space:nowrap}
+</style>
+</head>
+<body data-page="hoja-de-ruta.html">
+<main>
+<section class="band" id="v1">
+ <div class="wrap">
+  <h1>V1 en febrero de 2027: seis entregas en once semanas</h1>
+  <p class="lead">Plan simplificado: del 14 de diciembre de 2026 al 26 de febrero de 2027. El presupuesto de $800.000 COP se reparte solo entre las 16 subtareas de programación de V1; las tareas del gerente y del contador no tienen valor. Cada tarea trae su guía (por qué, cómo, fundamentos y criterio de entrega) en <a href="tareas.html">Tareas</a>.</p>
+  <div class="scroll"><table><thead><tr><th>Entrega</th><th>Qué</th><th>Fechas</th><th>Incluye</th><th style="text-align:right">Valor</th></tr></thead><tbody><tr><td>V1.0.1</td><td>Estabilización</td><td class='nowrap'>14 – 24 dic</td><td>Permisos de la base, consultas completas, parámetros 2027, CI</td><td class='nowrap' style='text-align:right'>$160.000</td></tr><tr><td>V1.1</td><td>Obligaciones tributarias y avisos</td><td class='nowrap'>28 dic – 15 ene</td><td>Calendario tributario 2027, obligaciones con soporte, avisos en bandeja y correo</td><td class='nowrap' style='text-align:right'>$160.000</td></tr><tr><td>V1.4a</td><td>Extractos y conciliación</td><td class='nowrap'>12 – 29 ene</td><td>Importar extractos, conciliación automática, partidas abiertas</td><td class='nowrap' style='text-align:right'>$150.000</td></tr><tr><td>V1.2</td><td>Asesor tributario con IA</td><td class='nowrap'>25 ene – 5 feb</td><td>Ventanas semana/mes/semestre/año, agente con herramientas y normativa</td><td class='nowrap' style='text-align:right'>$120.000</td></tr><tr><td>V1.3</td><td>Asesor financiero con IA</td><td class='nowrap'>3 – 16 feb</td><td>Estados e indicadores por ventana, agente y alertas de caja</td><td class='nowrap' style='text-align:right'>$110.000</td></tr><tr><td>V1.4b</td><td>Pagos en línea y cierre</td><td class='nowrap'>15 – 26 feb</td><td>Una pasarela por webhooks, pruebas de aceptación y manual</td><td class='nowrap' style='text-align:right'>$100.000</td></tr><tr><td></td><td><b>Total V1</b></td><td class="nowrap">14 dic – 26 feb</td><td></td><td class="nowrap" style="text-align:right"><b>$800.000</b></td></tr></tbody></table></div>
+  <p class="lead" style="margin-top:14px"><b>Fuera de V1 para simplificar:</b> avisos por WhatsApp, API directa de bancos y movimientos diarios, informes automáticos, centros de costo por marca. <b>Después de V1:</b> V2 Inventario, V3 Importaciones y V4 DIAN en tiempo real se planean, con su presupuesto, al cerrar V1 en marzo de 2027. Lo que sigue en esta página es la visión de largo plazo original y sirve de referencia.</p>
+ </div>
+</section>
+<section class="band" id="ruta">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h2>Visión de largo plazo (referencia): de contabilidad a finanzas</h2>
+    <p class="lead">La hoja de ruta parte de lo que ya funciona (Contabilidad y Auditoría en L4). Propone dos cambios al orden pedido: una entrega de estabilización antes de V1.1, y leer los extractos bancarios antes del asesor financiero, porque hoy faltan los cobros y el banco sale en negativo.</p>
+   </div>
+   <div class="figs">
+    <div><b>9</b><span>entregas</span></div>
+    <div><b>≈51</b><span>semanas</span></div>
+    <div><b>18-ene</b><span>primer vencimiento a cubrir</span></div>
+    <div><b>6</b><span>decisiones pendientes</span></div>
+   </div>
+  </div>
+  
+  <div class="scroll"><div class="gantt" id="gantt" role="img" aria-label="Cronograma de diciembre de 2026 a diciembre de 2027 con las nueve entregas y los vencimientos tributarios principales"></div></div>
+  <div class="g-legend" id="legend"></div>
+  <p class="muted" style="margin-top:10px">Estimación para una persona desarrollando con Claude Code, en sprints de dos semanas, con festivos de diciembre y enero descontados. Las fechas son un plan, no un compromiso: se recalculan al cierre de cada entrega.</p>
+ </div>
+</section>
+<section class="band sec" id="decisiones">
+ <div class="wrap">
+  <header>
+   <div><h2>Seis decisiones del gerente cambian fechas o alcance</h2></div>
+   <p class="muted">Cada una trae la recomendación. Sin respuesta, el plan asume la recomendación.</p>
+  </header>
+  <div class="dec" id="dec"></div>
+ </div>
+</section>
+<section class="band sec" id="versiones">
+ <div class="wrap">
+  <header>
+   <div><h2>Cada versión, con lo que ya existe y cómo se acepta</h2></div>
+   <p class="muted">«Ya existe» apunta a código del repositorio que se reutiliza. Los criterios de aceptación son los que se demuestran al gerente al cerrar la entrega.</p>
+  </header>
+  <div class="vers" id="vers"></div>
+ </div>
+</section>
+<section class="band sec" id="dependencias">
+ <div class="wrap">
+  <header>
+   <div><h2>La cadena crítica pasa por el banco y por la nube</h2></div>
+   <p class="muted">Sin datos bancarios no hay asesoría financiera confiable, y sin una URL pública no llegan los avisos de pasarelas ni de la DIAN. Hoy el ERP corre en un PC local.</p>
+  </header>
+  <figure class="scroll" style="margin:0">
+   <svg viewBox="0 0 1000 250" style="display:block;width:100%;min-width:860px;height:auto;color:var(--ink)" role="img" aria-label="Dependencias entre versiones: estabilización habilita V1.1; V1.1 habilita V1.2; extractos habilita V1.3 y APIs bancarias; nube habilita APIs y DIAN; inventario precede importaciones" id="dep"></svg>
+   <figcaption class="muted" style="margin-top:8px">Las flechas se leen «habilita». La caja punteada (nube) no es una versión: es un requisito de infraestructura que conviene resolver antes de V1.4b.</figcaption>
+  </figure>
+ </div>
+</section>
+<section class="band sec" id="gestion">
+ <div class="wrap">
+  <header>
+   <div><h2>Gestión: sprints de dos semanas y una demo que aprueba el gerente</h2></div>
+   <p class="muted">El seguimiento vive en el project board; esta página es el plan de referencia.</p>
+  </header>
+  <div class="grid2">
+   <div>
+    <h3>Roles</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Rol</th><th>Quién</th><th>Responde por</th></tr></thead><tbody id="roles"></tbody></table></div>
+    <h3>Definición de terminado</h3>
+    <ul id="dod" style="font-size:14.5px;padding-left:18px;margin:0"></ul>
+   </div>
+   <div>
+    <h3>Indicadores del proyecto</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Indicador</th><th>Meta</th><th>Desde</th></tr></thead><tbody id="kpi"></tbody></table></div>
+    <h3>Ritmo</h3>
+    <ul style="font-size:14.5px;padding-left:18px;margin:0">
+     <li>Lunes: planeación del sprint en el board (máximo 2 épicas abiertas).</li>
+     <li>Viernes de cierre: demo de 20 minutos al gerente con los criterios de aceptación.</li>
+     <li>Fin de cada versión: el contador valida lo tributario o financiero antes de pasar a uso.</li>
+     <li>Cada enero: UVT, calendario, bases de retención y festivos del año nuevo.</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+<script src="js/app.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id)||document.createElement('div');
+const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const T0=D('2026-12-01'),T1=D('2028-01-01'),pct=s=>((D(s)-T0)/(T1-T0)*100).toFixed(2);
+const fmt=s=>{const d=D(s);return d.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()]+' '+String(d.getFullYear()).slice(2)};
+const FAM={c0:'Base',c1:'Tributario',c2:'Tesorería y finanzas',c3:'Operación (Pagureo)',c4:'DIAN'};
+const V=[
+{id:'v101',v:'V1.0.1',n:'Estabilización',c:'c0',a:'2026-12-14',b:'2027-01-08',sem:3,
+ obj:'Dejar la base confiable antes de construir encima: corregir lo grave de la revisión y preparar 2027.',
+ ya:['Contabilidad y Auditoría en uso (L4)','216 pruebas, typecheck y lint en verde','Revisión de código del 9-dic con 29 hallazgos'],
+ ep:[['Permisos de la base','Quitar a editores la escritura directa en asientos y revisiones; funciones security definer que toman el usuario del JWT.'],['Orquestación','Rescatar archivos en «procesando»; guardar factura, ítems y asiento en una sola transacción; candado en la base de datos.'],['Datos completos','Paginar las consultas de Auditoría que hoy se cortan en 1000 filas; re-auditar respetando la decisión más reciente.'],['Año 2027','UVT, bases de retención y calendario 2027 en tablas; aviso manual de los vencimientos del 18 de enero.'],['Entrega','Acceso del gerente al repositorio, commit de Paguro OS, rotación de claves y CI en GitHub Actions.']],
+ ok:['Una prueba falla si un editor intenta escribir un asiento directamente','Cero archivos colgados en «procesando» tras un reinicio','Retención 2027 auditada con sus bases','Ningún PR entra a main sin CI en verde'],
+ dep:['Acceso al repositorio de GitHub'],
+ rg:['Cambiar permisos puede romper pantallas: se prueba primero en el Supabase de desarrollo']},
+{id:'v11',v:'V1.1',n:'Mapa tributario y obligaciones',c:'c1',a:'2027-01-11',b:'2027-02-05',sem:4,
+ obj:'El sistema mapea los datos tributarios de cada periodo y avisa al empresario de cada obligación antes de que venza.',
+ ya:['Calendario 2026-2027 como texto en la ficha del núcleo de normativa','Herramienta impuestos_periodo del Agente contador','Aviso en todo el ERP desde el día 6 si falta el Excel del contador','Módulo «Impuestos» planeado (L0) en Corporación'],
+ ep:[['Perfil tributario','Responsabilidades del RUT como datos: IVA cuatrimestral, retención (350) mensual, autorretención, renta, exógena e ICA, validadas por el contador.'],['Motor de calendario','Regla por último dígito del NIT y días hábiles con festivos de Colombia, en core puro con pruebas; genera las obligaciones del año.'],['Mapa de datos tributarios','Por periodo: bases, IVA generado y descontable, retenciones practicadas y sufridas, autorretención; cada cifra enlazada a sus soportes.'],['Obligaciones','Estados por preparar, lista, presentada y pagada; valor estimado; formulario y comprobante de pago adjuntos.'],['Notificaciones','Bandeja de HQ, correo y WhatsApp a 10, 5 y 1 día hábil del vencimiento; resumen tributario los lunes.']],
+ ok:['Calendario 2027 idéntico a las fechas de la DIAN para el NIT terminado en 4','El 350 de enero se avisa 5 días hábiles antes','IVA estimado igual al cálculo del auditor','Ninguna obligación vence sin aviso registrado'],
+ dep:['V1.0.1','Canal de notificaciones (decisión 2)'],
+ rg:['ICA y obligaciones municipales no están en la base de conocimiento','Un perfil mal configurado genera avisos falsos: lo valida el contador']},
+{id:'v14a',v:'V1.4a',n:'Extractos y conciliación',c:'c2',a:'2027-02-08',b:'2027-02-26',sem:3,
+ obj:'Adelanto de V1.4: leer los extractos bancarios para que el banco cuadre antes de dar asesoría financiera.',
+ ya:['Lectura de documentos con IA y validación','Extractos de la cuenta de la empresa ya están en el Drive','Módulo «Tesorería» planeado (L0) en Corporación'],
+ ep:[['Tesorería','Cuentas y movimientos bancarios en un schema propio.'],['Importador de extractos','PDF o Excel leídos con IA, validados contra saldo inicial y final del extracto.'],['Conciliación','Emparejar movimientos con pagos, cobros y facturas; registrar cobros de ventas y aportes que faltan.'],['Partidas abiertas','Pantalla de lo no conciliado con sugerencias.']],
+ ok:['El saldo del sistema iguala al del extracto, mes por mes','Al menos 90% de los movimientos se concilian solos','El banco deja de salir en negativo'],
+ dep:['V1.0.1'],
+ rg:['Extractos con contraseña o en formatos distintos por banco']},
+{id:'v12',v:'V1.2',n:'Agente asesor tributario',c:'c1',a:'2027-03-01',b:'2027-03-26',sem:4,
+ obj:'Un agente de IA asesora en impuestos con los datos del último año, semestre, mes y semana, antes de la renta de mayo.',
+ ya:['Agente contador: chat flotante, herramientas de solo lectura, historial y límite por hora','Normativa vectorizada con robot semanal','Auditoría mensual con hallazgos y preguntas para el contador'],
+ ep:[['Ventanas de análisis','Semana, mes, semestre y año, comparadas con la ventana anterior y con el mismo periodo del año anterior (core puro).'],['Herramientas nuevas','Resumen tributario por ventana, obligaciones próximas, proyección de IVA y renta, carga tributaria efectiva y escenarios.'],['Informes automáticos','Informe mensual (modelo de mayor calidad) y semanal (modelo ligero) en la bandeja de HQ.'],['Guardas','Cada cifra con su fuente y cada criterio con su norma; separa dato de opinión; no presenta declaraciones; deriva al contador.'],['Evaluación','30 preguntas de referencia validadas por el contador; corren en CI con un modelo falso y cada mes con el modelo real.']],
+ ok:['90% o más de aciertos en las preguntas de referencia','Toda cifra se rastrea hasta sus soportes','Costo mensual dentro del presupuesto de IA (decisión 5)'],
+ dep:['V1.1','Paginación de V1.0.1'],
+ rg:['La ventana semanal solo es útil si los soportes llegan a tiempo; mejora con V1.4b','La asesoría no reemplaza al contador: el texto lo dice en cada informe']},
+{id:'v13',v:'V1.3',n:'Agente asesor financiero',c:'c2',a:'2027-03-29',b:'2027-04-30',sem:5,
+ obj:'Un agente de IA asesora en finanzas con las mismas cuatro ventanas, sobre estados financieros y caja conciliada.',
+ ya:['9 reportes contables con enlace a soportes','Infraestructura de agente de V1.2','KPIs de Corporación definidos: ingresos por marca, EBITDA, caja y meses de autonomía'],
+ ep:[['Estados financieros por ventana','Estado de resultados, balance y flujo de caja directo desde Tesorería.'],['Indicadores','Margen bruto y neto, gasto por categoría, punto de equilibrio, caja, meses de autonomía y, con cartera, días de cobro y de pago.'],['Centros de costo por marca','Etiquetar cada documento con Pagureo, Pagurai o Ermitaño Pep por regla o IA, para ver resultados por marca.'],['Agente financiero','Herramientas, informe mensual y alertas de caja baja o gasto atípico.']],
+ ok:['Los estados cuadran con la contabilidad','El contador valida tres meses de estado de resultados','Los meses de autonomía usan caja conciliada'],
+ dep:['V1.4a','V1.2'],
+ rg:['Hoy los documentos no tienen marca: requiere etiquetado retroactivo','Aportes de socio no deben leerse como ingresos']},
+{id:'v14b',v:'V1.4b',n:'Pagos y bancos por API',c:'c2',a:'2027-05-03',b:'2027-06-11',sem:6,
+ obj:'El sistema recibe solo los movimientos bancarios y los recaudos de las pasarelas, sin carga manual.',
+ ya:['Conciliación de V1.4a','Contrato venta.registrada entre marcas y Corporación','Addi y pasarelas listadas como fuentes de Tesorería'],
+ ep:[['Fase 0 de proveedores','Bancos de la empresa y vías posibles: API del banco, agregador de open finance o extracto programado; costo por conexión.'],['Pasarelas','Webhooks de recaudos de las pasarelas que use Pagureo (por ejemplo Wompi, Bold, Addi, Mercado Pago o Shopify Payments).'],['Movimientos diarios','Carga automática y conciliación continua.'],['Seguridad','Solo lectura, sin iniciar pagos; tokens en un gestor de secretos; registro de cada consulta.']],
+ ok:['Movimientos en el sistema con menos de 24 horas de retraso','Recaudos de pasarela conciliados con su factura','Ningún permiso para mover dinero'],
+ dep:['V1.4a','Despliegue en la nube (decisión 3)','Contratos con proveedores'],
+ rg:['Los webhooks exigen una URL pública: el PC local no sirve','Costos recurrentes de agregadores']},
+{id:'v2',v:'V2',n:'Inventario',c:'c3',a:'2027-06-14',b:'2027-08-06',sem:8,
+ obj:'Existencias, movimientos y costo de la mercancía, conectados con las ventas y con la contabilidad.',
+ ya:['Módulo «Inventario» planeado (L0) en Pagureo, fuente Shopify','Facturas de compra ya contabilizadas','Subagente de inventario y logística definido'],
+ ep:[['Catálogo','Productos y SKU sincronizados con Shopify; bodegas y locales.'],['Movimientos','Entradas por compra e importación, salidas por pedido, ajustes y traslados.'],['Kardex','Costo promedio ponderado por SKU; el costo de ventas llega a Corporación como evento.'],['Reposición','Punto de pedido y alertas de quiebre al subagente de logística.'],['Conteo físico','Toma de inventario y registro de diferencias.']],
+ ok:['Existencias iguales a Shopify en los SKU activos','Costo de ventas mensual igual al kardex','Alerta de quiebre antes de agotarse'],
+ dep:['V1.4b (ventas y recaudos)','Acceso a la API de Shopify'],
+ rg:['Saldos iniciales de inventario sin conteo previo']},
+{id:'v3',v:'V3',n:'Importaciones',c:'c3',a:'2027-08-09',b:'2027-10-01',sem:8,
+ obj:'Cada proyecto de importación, de la cotización a la bodega, con proveedores, cantidades, fichas técnicas y costo nacionalizado.',
+ ya:['Contabilidad ya lee declaraciones de importación y facturas del exterior','TRM oficial por fecha','Regla de IVA de importaciones en Auditoría','Subagente de aranceles definido; módulo planeado con fuente Drive Impo/Expo'],
+ ep:[['Proveedores','Ficha, contactos, condiciones de pago, tiempos y calificación.'],['Fichas técnicas','Leídas del Drive con IA: especificaciones, certificaciones y partida arancelaria por producto.'],['Pipeline del proyecto','Cotización, orden de compra, anticipo, producción, embarque, tránsito, aduana, nacionalizado y en bodega, con su documento en cada etapa.'],['Cantidades','Por SKU y lote, pedidas frente a recibidas.'],['Costeo en destino','FOB, flete, seguro, arancel, IVA, agente y bodegaje, prorrateados y llevados al kardex.'],['Agente de aranceles','Estima arancel e IVA antes de comprar y avisa retrasos del pipeline.']],
+ ok:['Costo unitario nacionalizado igual a la suma de sus soportes','El inventario recibe la importación con ese costo','Ninguna etapa avanza sin su documento'],
+ dep:['V2'],
+ rg:['Documentos de proveedores en otros idiomas','Partidas arancelarias sugeridas por IA: las confirma el agente de aduanas']},
+{id:'v4',v:'V4',n:'DIAN en tiempo real',c:'c4',a:'2027-10-04',b:'2027-12-10',sem:10,
+ obj:'Los documentos electrónicos llegan y se cruzan con la DIAN de forma continua, sin esperar el Excel mensual del contador.',
+ ya:['Cruce mensual con la exportación DIAN del contador (CUFE)','Robot semanal de normativa','Lectura de facturas en PDF'],
+ ep:[['Fase 0 (adelantada a mayo)','Confirmar qué vías existen para Paguro: servicios del proveedor de facturación electrónica, buzón de recepción con XML, eventos RADIAN y consultas de la DIAN. Hay que verificar que la DIAN permita consultas automáticas a terceros.'],['Recepción de XML','Leer el XML de cada factura recibida: datos exactos con CUFE, sin depender de la IA.'],['Validación y eventos','Estado del documento y eventos de aceptación o reclamo.'],['Conciliación continua','Cruce diario sistema frente a DIAN, que reemplaza el Excel mensual.'],['Otros documentos','Nómina electrónica y documento soporte, si aplican.']],
+ ok:['Cada factura recibida aparece en menos de una hora','Cruce diario sin el Excel del contador','Cero diferencias sin explicar al cierre del mes'],
+ dep:['Despliegue en la nube','Proveedor tecnológico y certificados','Resultado de la fase 0'],
+ rg:['Depende de terceros y de la regulación','Si la DIAN no ofrece consulta automática, el alcance se reduce al buzón y al proveedor']}];
+const MS=[['2027-01-18','350 dic · IVA sep-dic'],['2027-05-17','Renta AG 2026'],['2027-06-04','Exógena'],['2027-09-14','IVA may-ago']];
+const months=['dic','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+let g=`<div class="g-head"><div></div><div class="months">${months.map(m=>`<span>${m}</span>`).join('')}</div></div>`;
+g+=V.map(x=>`<div class="g-row"><div class="nm"><b>${x.v} · ${x.n}</b><span>${fmt(x.a)} – ${fmt(x.b)} · ${x.sem} sem</span></div><div class="track"><a class="bar" href="#${x.id}" style="left:${pct(x.a)}%;width:${pct(x.b)-pct(x.a)}%;background:var(--${x.c})" title="${x.v} ${x.n}">${x.v}</a></div></div>`).join('');
+const LV=[0,0,1,0];
+g+=`<div style="position:absolute;left:230px;right:0;top:44px;bottom:0;pointer-events:none">${MS.map(([d,l],i)=>`<div class="ms" style="left:${pct(d)}%"><span style="transform:translate(-50%,${LV[i]?-18:0}px)">${l}</span></div>`).join('')}<div class="ms today" style="left:${pct('2026-12-09')}%"><span style="transform:translate(-50%,-18px)">hoy</span></div></div>`;
+$('gantt').innerHTML=g;
+$('gantt').style.paddingTop='44px';
+$('legend').innerHTML=Object.entries(FAM).map(([c,n])=>`<span><i style="background:var(--${c})"></i>${n}</span>`).join('')+`<span><i style="background:none;border-left:2px dashed var(--s2);border-radius:0"></i>Vencimiento DIAN</span>`;
+
+const DEC=[['1. Adelantar la conciliación bancaria','Leer extractos (V1.4a) antes del asesor financiero (V1.3).','Recomendado: sí. Sin cobros registrados, el asesor daría consejos sobre un banco en negativo.'],
+['2. Canal de notificaciones','Correo, WhatsApp o ambos para los avisos tributarios.','Recomendado: correo desde V1.1 y WhatsApp por la plataforma que ya usa Pagureo.'],
+['3. Pasar a la nube','El ERP corre en un PC local; los webhooks de bancos, pasarelas y DIAN necesitan una URL pública.','Recomendado: Vercel con tareas programadas antes de V1.4b, con CI ya en marcha.'],
+['4. Tiempo del contador','Validar perfil tributario, preguntas de referencia y estados financieros.','Recomendado: una sesión de 1 hora al cierre de V1.1, V1.2 y V1.3.'],
+['5. Presupuesto de IA','Asesores, informes y lectura de extractos aumentan el consumo.','Recomendado: fijar un tope mensual en USD y una alerta al 80%.'],
+['6. Dónde viven Inventario e Importaciones','La arquitectura de Paguro OS los pone en Pagureo, que publica eventos a Corporación.','Recomendado: respetar eso; Corporación solo recibe costos y movimientos contables.']];
+$('dec').innerHTML=DEC.map(([t,d,r])=>`<article><b>${t}</b>${d}<span class="rec">${r}</span></article>`).join('');
+
+const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+$('vers').innerHTML=V.map(x=>`<article class="ver" id="${x.id}" style="--c:var(--${x.c})"><header><h2>${x.v} · ${x.n}</h2><span class="when">${fmt(x.a)} – ${fmt(x.b)} · ${x.sem} semanas · ${FAM[x.c]}</span></header><p class="obj">${x.obj}</p><div class="cols"><div><h3>Épicas</h3><div class="ep">${x.ep.map(([t,d])=>`<div><b>${t}</b>${d}</div>`).join('')}</div></div><div><h3>Ya existe</h3>${li(x.ya)}<h3>Criterios de aceptación</h3>${li(x.ok)}<h3>Depende de</h3>${li(x.dep)}<h3>Riesgos</h3>${li(x.rg)}</div></div></article>`).join('');
+
+const N={v101:[70,125],v11:[250,60],v12:[430,60],v14a:[250,190],v13:[430,190],nube:[610,125],v14b:[610,190],v2:[790,190],v3:[790,60],v4:[790,125]};
+const LB={v101:'V1.0.1 Estabilización',v11:'V1.1 Obligaciones',v12:'V1.2 Asesor tributario',v14a:'V1.4a Extractos',v13:'V1.3 Asesor financiero',nube:'Nube y CI',v14b:'V1.4b APIs banco',v2:'V2 Inventario',v3:'V3 Importaciones',v4:'V4 DIAN'};
+const CL={v101:'c0',v11:'c1',v12:'c1',v14a:'c2',v13:'c2',v14b:'c2',v2:'c3',v3:'c3',v4:'c4'};
+const E=[['v101','v11'],['v11','v12'],['v101','v14a'],['v14a','v13'],['v12','v13'],['v13','v14b'],['nube','v14b'],['nube','v4'],['v14b','v2'],['v2','v3'],['v101','nube']];
+const w=150,h=40;let s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`;
+s+=E.map(([a,b])=>{const [x1,y1]=N[a],[x2,y2]=N[b];return `<line x1="${x1+w/2}" y1="${y1}" x2="${x2-w/2-4}" y2="${y2}" stroke="currentColor" stroke-opacity=".55" stroke-width="1.4" marker-end="url(#ah)"/>`}).join('');
+s+=Object.entries(N).map(([k,[x,y]])=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="7" fill="var(--sup)" stroke="${CL[k]?`var(--${CL[k]})`:'currentColor'}" stroke-width="2" ${k==='nube'?'stroke-dasharray="5 4"':''}/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="currentColor">${LB[k]}</text>`).join('');
+$('dep').innerHTML=s;
+
+const R=[['Dueño del producto','Gerente','Prioridades, decisiones y aprobación de cada demo'],['Desarrollo','Desarrollador con Claude Code','Código, pruebas, migraciones y documentación'],['Validación contable','Contador','Perfil tributario, preguntas de referencia y estados financieros'],['Proveedores','Banco, pasarelas, proveedor de facturación','Accesos y contratos de V1.4b y V4']];
+$('roles').innerHTML=R.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+$('dod').innerHTML=['npm test, typecheck y lint en verde, y CI en verde en el PR','Migraciones nuevas con su nombre <code>&lt;fecha&gt;_&lt;modulo&gt;_&lt;tema&gt;.sql</code>, probadas en desarrollo','Arquitectura modular respetada: módulo propio, core puro, sin imports entre módulos','ESTADO, manual e instalación actualizados','Demo aprobada por el gerente; validación del contador si es tributario o financiero'].map(x=>`<li>${x}</li>`).join('');
+const K=[['Obligaciones vencidas sin aviso','0','V1.1'],['Aciertos del asesor en preguntas de referencia','≥ 90%','V1.2'],['Movimientos bancarios conciliados solos','≥ 90%','V1.4a'],['Días entre soporte y contabilización','≤ 1','V1.4b'],['Diferencia de existencias con Shopify','0','V2'],['Costo de IA por mes','Dentro del tope','V1.2']];
+$('kpi').innerHTML=K.map(r=>`<tr><td>${r[0]}</td><td style="white-space:nowrap">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

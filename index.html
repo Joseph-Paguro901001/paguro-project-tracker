@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaguroERP · centro del proyecto</title>
+<meta name="claude:search" content="Centro de proyecto de un ERP contable y financiero, organizado por categorías en páginas separadas: gestión (tareas con subtareas, diagrama de Gantt, calendario y actas de reunión editables), planeación, producto, técnica, marca y documentación. El equipo crea y edita tareas con responsable, fecha límite, prioridad y estado, y registra reuniones. Project tracker, gestor de proyectos, roadmap.">
+<link rel="stylesheet" href="css/app.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--sup);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.panel h2{font-size:18px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.panel h2 a{font-size:14px;font-weight:500}
+.it{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;align-items:center;cursor:pointer}
+.it:first-of-type{border-top:0}
+.it .d{font-variant-numeric:tabular-nums;color:var(--soft);font-size:13.5px;white-space:nowrap}
+.it b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it small{color:var(--soft);font-size:13px}
+.dir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cat-card{background:var(--sup);border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-top:4px solid var(--k)}
+.cat-card h2{font-size:20px;margin:0 0 4px}
+.cat-card p{font-size:14.5px;color:var(--ink2);margin:0 0 10px}
+.cat-card ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.cat-card a{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:15px}
+.cat-card a:hover{color:var(--acc)}
+.cat-card a span{color:var(--soft);font-size:13px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.dir{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dir{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-page="index.html">
+<main>
+<section class="band"><div class="wrap hero">
+ <div>
+  <h1>PaguroERP: del módulo contable a la plataforma financiera</h1>
+  <p class="lead">Aquí se gestiona el proyecto de contabilidad y finanzas. V1 se entrega el 26 de febrero de 2027 con un presupuesto de $800.000 COP; V2 a V4 se planean después. Las tareas, el Gantt, el calendario y las actas se editan en línea y los ve todo el equipo; el resto de páginas documenta el plan, el producto y la técnica.</p>
+  <div class="figs" id="figs" style="margin-top:16px"></div>
+ </div>
+ <div style="display:grid;gap:14px">
+  <div class="panel"><h2>Próximos vencimientos <a href="tareas.html">Ver tareas</a></h2><div id="venc"><p class="muted">Cargando…</p></div></div>
+  <div class="panel"><h2>Próximas reuniones <a href="actas.html">Ver actas</a></h2><div id="reu"><p class="muted">Cargando…</p></div></div>
+ </div>
+</div></section>
+<section class="band sec"><div class="wrap">
+ <h2>Mapa del centro del proyecto</h2>
+ <p class="muted">Seis categorías; cada página es independiente y se llega a ella desde el menú superior.</p>
+ <div class="dir" id="dir"></div>
+</div></section>
+</main>
+<script src="js/app.js"></script>
+<script>
+{
+const A = APP, $ = (id) => document.getElementById(id);
+const INFO = {
+  "Inicio": ["#8a8780", "Resumen del proyecto y lo que viene."],
+  "Gestión": ["#2a78d6", "Project tracker: tareas y subtareas editables, Gantt, calendario y actas."],
+  "Planeación": ["#b08a45", "Plan de V1 a febrero de 2027, visión de V2 a V4 y estado actual."],
+  "Producto": ["#3f9e8c", "Para quién y para qué: casos de uso y recorrido del usuario."],
+  "Técnica": ["#7a6cf0", "Arquitectura, dependencias, despliegue y calidad del código."],
+  "Marca y docs": ["#d0674b", "Identidad visual del ERP e índice de documentación."],
+};
+const DESC = { "tareas.html": "editable", "gantt.html": "editable", "calendario.html": "editable", "actas.html": "editable" };
+$("dir").innerHTML = A.CATS.filter((c) => c.n !== "Inicio").map((c) => `<article class="cat-card" style="--k:${INFO[c.n][0]}"><h2>${c.n}</h2><p>${INFO[c.n][1]}</p><ul>${c.p.map(([f, n]) => `<li><a href="${f}">${n}<span>${DESC[f] || ""}</span></a></li>`).join("")}</ul></article>`).join("");
+function render(st) {
+  const h = A.hoy(), ts = st.tareas;
+  const abiertas = ts.filter((t) => t.estado !== "hecha");
+  $("figs").innerHTML = [[ts.length, "tareas"], [ts.filter((t) => t.estado === "en_curso").length, "en curso"], [ts.filter(A.vencida).length, "vencidas"], [ts.length ? Math.round((ts.filter((t) => t.estado === "hecha").length / ts.length) * 100) + "%" : "0%", "completado"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  const v = abiertas.filter((t) => A.esFecha(t.fin)).sort((a, b) => a.fin.localeCompare(b.fin)).slice(0, 6);
+  $("venc").innerHTML = v.length ? v.map((t) => `<div class="it" data-t="${A.esc(t.id)}"><span class="d ${A.vencida(t) ? "late" : ""}">${A.fmt(t.fin)}</span><span><b>${A.esc(t.titulo)}</b><small>${A.esc(t.version)} · ${A.esc(t.responsable) || "Sin asignar"}</small></span>${A.chipPrio(t.prioridad)}</div>`).join("") : `<p class="muted">${st.listo.tareas || st.sinDb ? "No hay tareas abiertas con fecha." : "Cargando…"}</p>`;
+  const r = st.actas.filter((a) => a.fecha >= h).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).slice(0, 4);
+  $("reu").innerHTML = r.length ? r.map((a) => `<div class="it" data-r="${A.esc(a.id)}"><span class="d">${A.fmt(a.fecha)}</span><span><b>${A.esc(a.titulo)}</b><small>${a.hora ? A.esc(a.hora) + " · " : ""}${(a.asistentes || []).length} asistentes</small></span><span class="tag t-meet">Reunión</span></div>`).join("") : `<p class="muted">${st.listo.actas || st.sinDb ? "No hay reuniones programadas. Agrégalas en el calendario." : "Cargando…"}</p>`;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-t]"), r = e.target.closest("[data-r]");
+  if (t) { const x = A.st.tareas.find((y) => y.id === t.dataset.t); if (x) A.verTarea(x); }
+  if (r) { const x = A.st.actas.find((y) => y.id === r.dataset.r); if (x) A.formActa(x); }
+});
+A.alCambiar(render);
+A.conectar(["tareas", "actas"]);
+}
+</script>
+</body>
+</html>

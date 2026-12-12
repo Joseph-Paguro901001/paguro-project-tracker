@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gantt · PaguroERP</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+.gx{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100vh - 230px);background:var(--sup)}
+.g{position:relative}
+.gr{display:flex;border-bottom:1px solid var(--line);min-height:38px}
+.gr.h{position:sticky;top:0;z-index:3;background:var(--sup);min-height:46px}
+.gn{position:sticky;left:0;z-index:2;flex:none;width:260px;background:var(--sup);border-right:1px solid var(--line);padding:7px 10px;font-size:14px;line-height:1.3;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr.h .gn{z-index:4;cursor:default;font-size:13px;color:var(--soft);font-weight:600;display:flex;align-items:flex-end}
+.gr.sub .gn{padding-left:28px;color:var(--ink2);font-size:13.5px}
+.gr.p .gn{font-weight:650}
+.gt{position:relative;flex:none}
+.mo{position:absolute;top:0;height:100%;border-left:1px solid var(--line);font-size:12.5px;color:var(--soft);padding:4px 6px;white-space:nowrap}
+.wk{position:absolute;bottom:3px;font-size:11px;color:var(--soft);transform:translateX(-50%)}
+.gb{position:absolute;top:8px;height:22px;border-radius:5px;cursor:pointer;font-size:12px;color:#fff;font-weight:600;padding:2px 7px;white-space:nowrap;overflow:hidden;border:0;font-family:inherit;text-align:left}
+.gb.sub{top:11px;height:16px;padding:0 6px;font-size:11px;line-height:16px}
+.gb .pg{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.28)}
+.gb span{position:relative}
+.gout{position:absolute;top:10px;font-size:12px;color:var(--soft);white-space:nowrap;pointer-events:none}
+.e-pendiente{background:var(--c0)}.e-en_curso{background:var(--acc)}.e-bloqueada{background:var(--bad)}.e-hecha{background:var(--ok)}
+.hoyl{position:absolute;top:0;bottom:0;border-left:2px solid var(--s2);z-index:1;pointer-events:none}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.gn{width:150px}}
+</style>
+</head>
+<body data-page="gantt.html">
+<main class="band"><div class="wrap">
+ <div class="head">
+  <div><h1>Gantt del proyecto</h1><p class="lead">Barras desde el inicio hasta la fecha límite, coloreadas por estado. La parte clara de una tarea principal es su avance. Haz clic en una barra para editarla.</p></div>
+  <p class="muted" id="rango"></p>
+ </div>
+ <div class="bar-tools">
+  <select id="fv" aria-label="Versión"><option value="">Todas las versiones</option></select>
+  <select id="fr" aria-label="Responsable"><option value="">Todos los responsables</option></select>
+  <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="subs" checked style="width:18px;min-height:18px"> Subtareas</label>
+  <div class="seg" role="group" aria-label="Escala"><button class="btn" data-z="4" aria-pressed="false">Meses</button><button class="btn" data-z="10" aria-pressed="true">Semanas</button><button class="btn" data-z="26" aria-pressed="false">Días</button></div>
+  <span class="grow"></span>
+  <button class="btn" id="hoy">Ir a hoy</button>
+  <button class="btn pri" id="nueva">Nueva tarea</button>
+ </div>
+ <div class="gx" id="gx"><div class="g" id="g"></div></div>
+ <div class="leg"><span><i class="e-pendiente"></i>Pendiente</span><span><i class="e-en_curso"></i>En curso</span><span><i class="e-bloqueada"></i>Bloqueada</span><span><i class="e-hecha"></i>Hecha</span><span><i style="background:none;border-left:2px solid var(--s2);border-radius:0"></i>Hoy</span></div>
+ <p class="muted" id="sinf" style="margin-top:10px"></p>
+</div></main>
+<script src="js/app.js"></script>
+<script>
+{
+const A = APP, $ = (id) => document.getElementById(id);
+let px = 10, primera = true;
+try { px = Number(localStorage.getItem("gantt-px")) || 10; } catch {}
+const marcar = () => document.querySelectorAll("[data-z]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.z) === px)));
+marcar();
+$("fv").insertAdjacentHTML("beforeend", A.VERSIONES.map((v) => `<option>${v}</option>`).join(""));
+
+function render(st) {
+  const fr = $("fr"), val = fr.value;
+  fr.innerHTML = '<option value="">Todos los responsables</option>' + [...new Set(st.tareas.map((t) => t.responsable).filter(Boolean))].sort().map((r) => `<option ${r === val ? "selected" : ""}>${A.esc(r)}</option>`).join("");
+  const fv = $("fv").value, frr = fr.value, verSubs = $("subs").checked;
+  const ok = (t) => (!fv || t.version === fv) && (!frr || t.responsable === frr);
+  const filas = [];
+  for (const p of A.arbol(st.tareas)) {
+    const subs = p.subs.filter(ok);
+    if (!ok(p) && !subs.length) continue;
+    filas.push({ t: p, sub: false });
+    if (verSubs) subs.forEach((s) => filas.push({ t: s, sub: true }));
+  }
+  const conF = filas.filter((f) => A.esFecha(f.t.inicio) || A.esFecha(f.t.fin));
+  const sinF = filas.filter((f) => !A.esFecha(f.t.inicio) && !A.esFecha(f.t.fin));
+  $("sinf").textContent = sinF.length ? `Sin fechas (no aparecen en el Gantt): ${sinF.map((f) => f.t.titulo).join(" · ")}` : "";
+  if (!conF.length) { $("g").innerHTML = `<p class="muted" style="padding:30px">${st.listo.tareas || st.sinDb ? "No hay tareas con fechas para mostrar." : "Cargando…"}</p>`; $("rango").textContent = ""; return; }
+  const fechas = conF.flatMap((f) => [f.t.inicio, f.t.fin]).filter(A.esFecha).concat(A.hoy()).sort();
+  const a0 = A.fecha(fechas[0]); a0.setDate(1);
+  const a1 = A.fecha(fechas.at(-1)); a1.setMonth(a1.getMonth() + 1, 1);
+  const ini = A.ymd(a0), total = A.dias(ini, A.ymd(a1)), W = total * px;
+  const x = (s) => A.dias(ini, s) * px;
+  $("rango").textContent = `${A.fmt(ini)} – ${A.fmt(A.ymd(new Date(a1 - 86400000)))} · ${conF.length} filas`;
+  let head = "", d = new Date(a0);
+  while (d < a1) {
+    const s = A.ymd(d), n = new Date(d); n.setMonth(n.getMonth() + 1);
+    const w = A.dias(s, A.ymd(n)) * px;
+    head += `<div class="mo" style="left:${x(s)}px;width:${w}px">${px < 6 ? A.MES[d.getMonth()] + (d.getMonth() ? "" : " " + d.getFullYear()) : A.MESES[d.getMonth()] + " " + d.getFullYear()}</div>`;
+    d = n;
+  }
+  if (px >= 10) { const w0 = new Date(a0); w0.setDate(w0.getDate() + ((8 - w0.getDay()) % 7)); for (let w = w0; w < a1; w.setDate(w.getDate() + 7)) head += `<span class="wk" style="left:${x(A.ymd(w))}px">${w.getDate()}</span>`; }
+  let html = `<div class="gr h"><div class="gn">Tarea</div><div class="gt" style="width:${W}px">${head}</div></div>`;
+  for (const { t, sub } of conF) {
+    const i = A.esFecha(t.inicio) ? t.inicio : t.fin, f = A.esFecha(t.fin) ? t.fin : t.inicio;
+    const l = x(i), w = Math.max(px, (A.dias(i, f) + 1) * px);
+    const av = !sub && t.subs?.length ? A.avance(t) : 0;
+    const etiqueta = `${A.esc(t.titulo)}${t.responsable ? " · " + A.esc(t.responsable) : ""}`;
+    const dentro = w > 120;
+    html += `<div class="gr ${sub ? "sub" : "p"}"><div class="gn" data-id="${A.esc(t.id)}" title="${A.esc(t.titulo)}">${A.esc(t.titulo)}</div><div class="gt" style="width:${W}px">
+      <button class="gb ${sub ? "sub" : ""} e-${A.esc(t.estado || "pendiente")}" data-id="${A.esc(t.id)}" style="left:${l}px;width:${w}px" title="${etiqueta} · ${A.fmt(i)} – ${A.fmt(f)}">${av ? `<i class="pg" style="width:${av}%"></i>` : ""}<span>${dentro ? etiqueta : ""}</span></button>
+      ${dentro ? "" : `<span class="gout" style="left:${l + w + 6}px">${etiqueta}</span>`}</div></div>`;
+  }
+  html += `<div class="hoyl" style="left:${260 + x(A.hoy())}px"></div>`;
+  $("g").innerHTML = html;
+  $("g").style.width = 260 + W + "px";
+  if (primera && st.listo.tareas) { primera = false; irHoy(); }
+  function irHoy() { $("gx").scrollLeft = Math.max(0, x(A.hoy()) - 120); }
+  $("hoy").onclick = irHoy;
+}
+$("g").addEventListener("click", (e) => { const el = e.target.closest("[data-id]"); if (!el) return; const t = A.st.tareas.find((x) => x.id === el.dataset.id); if (t) A.verTarea(t); });
+document.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { px = Number(b.dataset.z); try { localStorage.setItem("gantt-px", px); } catch {} marcar(); render(A.st); }));
+["fv", "fr", "subs"].forEach((id) => $(id).addEventListener("input", () => render(A.st)));
+$("nueva").addEventListener("click", () => A.formTarea({ inicio: A.hoy() }));
+A.alCambiar(render);
+A.conectar(["tareas"]);
+}
+</script>
+</body>
+</html>
