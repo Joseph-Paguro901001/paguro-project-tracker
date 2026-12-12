@@ -5,12 +5,16 @@ const MAX_MENSAJES = 40;
 const MAX_CARACTERES = 60000;
 
 async function esEditor(token) {
-  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/es_editor`, {
-    method: "POST",
-    headers: { apikey: process.env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: "{}",
-  });
-  return r.ok && (await r.json()) === true;
+  try {
+    const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/es_editor`, {
+      method: "POST",
+      headers: { apikey: process.env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: "{}",
+    });
+    return r.ok && (await r.json()) === true;
+  } catch {
+    return false; // ante cualquier falla, no se deja pasar
+  }
 }
 
 export async function POST(request) {
