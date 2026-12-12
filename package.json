@@ -1,0 +1,6 @@
+{
+  "name": "paguro-project-tracker",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

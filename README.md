@@ -20,6 +20,17 @@ Sitio estático de varias páginas, sin dependencias ni build:
 | `css/app.css` | Estilos compartidos |
 | `js/app.js` | Menú por categorías, datos, formularios, guía de tareas y chat con Claude |
 
+## Versión en Vercel + Supabase
+
+Fuera de claude.ai, `js/backend.js` conecta las mismas páginas a Supabase (proyecto `Paguro Project Tracker`, ref `eeislapflbanuaguwkid`):
+
+- **Datos:** tabla `docs` (`coleccion` = `tareas` | `actas`, `id`, `data` jsonb, `version`), en tiempo real. Esquema en `supabase/migrations/`.
+- **Quién edita:** ver es público; editar pide entrar con un enlace al correo, y solo pueden los correos de la tabla `editores` (se agregan desde el panel de Supabase).
+- **Archivos:** bucket `evidencias`, servido en `/_blob/<id>` (ver `vercel.json`).
+- **Chat con Claude:** `api/chat.js` (función de Vercel), solo para editores. Variables en Vercel: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (llave publicable), `ANTHROPIC_API_KEY` y opcional `CHAT_MODEL`.
+
+Dentro de claude.ai las páginas siguen usando la base del artefacto.
+
 **Los datos no están en este repo.** Tareas, actas y evidencias se guardan en la base de datos del artefacto de claude.ai (colecciones `tareas` y `actas`) y se ven en tiempo real. Las páginas usan las capacidades `db` (datos), `assets` (archivos adjuntos) y `sample` (Claude). Fuera de claude.ai las páginas cargan, pero sin datos.
 
 ## Trabajar en local

@@ -130,3 +130,5 @@ form.vt h2{margin:0}.vt-meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-item
 .vt-subs{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}.vt-subs a{color:var(--acc);overflow-wrap:anywhere}
 .lnk{border:0;background:none;padding:0;color:var(--acc);font:inherit;cursor:pointer;text-align:left}.lnk:hover{text-decoration:underline}
 dialog:has(form.vt){width:min(760px,calc(100vw - 24px))}
+/* Sesión (versión en Vercel) */
+.sesion{margin-left:auto;display:flex;gap:8px;align-items:center;white-space:nowrap;font-size:13.5px}
